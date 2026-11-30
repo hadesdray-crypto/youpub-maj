@@ -1,13 +1,12 @@
 {
-  "code": 122,
-  "nom": "1.0.122",
+  "code": 123,
+  "nom": "1.0.123",
   "changements": [
-    "L'écran ne s'éteint plus pendant qu'on regarde un contenu, partout dans l'appli ; il peut de nouveau s'éteindre dès qu'on met en pause ou qu'on arrête.",
-    "Section Freebox : elle montre maintenant les mêmes chaînes mais par des flux qui marchent vraiment (ceux de « En direct ») — fini le message « box introuvable », et ça s'ouvre partout, même hors de la maison.",
-    "Défilement : une barre à droite qu'on peut attraper pour monter et descendre ; le haut ne se replie plus tout seul quand on redescend, on ne perd plus les tuiles du bas.",
-    "La tuile « Catégories » de chaque section est un grand rectangle sur toute la largeur, bien visible.",
-    "Podcasts : les émissions s'affichent avec leur pochette ; celles sans image ont une pochette colorée au lieu d'un encart vide.",
-    "Catégories Replay : la tuile des catégories reste visible même quand le chargement est lent."
+    "Défilement : quand tu fais défiler les vidéos du bas, le haut (la barre des sections et la grande vidéo) ne bouge plus ; seules les vidéos montent et descendent.",
+    "L'écran ne s'éteint plus pendant qu'on regarde un contenu, partout dans l'appli.",
+    "Section Freebox : mêmes chaînes mais par des flux qui marchent vraiment (comme « En direct »), et partout, même hors de la maison.",
+    "Tuile « Catégories » en grand rectangle sur toute la largeur.",
+    "Podcasts avec pochette (ou pochette colorée si l'émission n'a pas d'image)."
   ],
   "apk": "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/YouPub.apk"
 }
