@@ -1,12 +1,12 @@
 {
-  "code": 120,
-  "nom": "1.0.120",
+  "code": 121,
+  "nom": "1.0.121",
   "changements": [
-    "Nouvelle section Freebox : les chaînes gratuites de ta Freebox, rangées par domaine (Info, Généralistes, Sport, Cinéma & séries, Jeunesse, Découverte, Musique, Divertissement, Régionales, Internationales). Elle ne marche que sur le Wi-Fi de la maison ; un message te le dit si la box n'est pas trouvée.",
-    "Nouvelle section Replay : les programmes des chaînes officielles (gratuits, sans compte), rangés par domaine puis catégorie : Info & journaux, Séries & feuilletons, Films, Documentaires, Jeunesse, Divertissement, Culture & spectacles, Sport.",
-    "Nouvelle section Podcasts : de vrais podcasts Radio France (France Inter, France Culture, franceinfo, France Musique, Mouv'), rangés par thème : Actualité, Culture, Sciences, Histoire, Sport, Économie, Musique.",
-    "La première tuile de chaque nouvelle section ouvre la liste des catégories, comme ailleurs.",
-    "Aucun contournement de protection : seuls des flux gratuits et en clair (TF1+ et M6+, verrouillés, ne sont pas inclus)."
+    "La première tuile « Catégories » de chaque section est maintenant un seul gros carré bien visible : touche-le pour choisir le genre, le style ou le type de chaîne.",
+    "Section Freebox : les chaînes gratuites de ta box, par domaine (Info, Généralistes, Sport, Cinéma & séries, Jeunesse, Découverte, Musique, Divertissement, Régionales, Internationales). Elle ne marche que sur le Wi-Fi de la maison.",
+    "Section Replay : les programmes des chaînes officielles (gratuit, sans compte), par domaine puis catégorie : Info & journaux, Séries & feuilletons, Films, Documentaires, Jeunesse, Divertissement, Culture & spectacles, Sport.",
+    "Section Podcasts : de vrais podcasts Radio France (Inter, Culture, franceinfo, Musique, Mouv'), par thème.",
+    "Seulement des flux gratuits et en clair, sans contournement de protection."
   ],
   "apk": "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/YouPub.apk"
 }
