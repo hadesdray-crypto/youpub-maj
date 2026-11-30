@@ -1,12 +1,11 @@
 {
-  "code": 123,
-  "nom": "1.0.123",
+  "code": 125,
+  "nom": "1.0.125",
   "changements": [
-    "Défilement : quand tu fais défiler les vidéos du bas, le haut (la barre des sections et la grande vidéo) ne bouge plus ; seules les vidéos montent et descendent.",
-    "L'écran ne s'éteint plus pendant qu'on regarde un contenu, partout dans l'appli.",
-    "Section Freebox : mêmes chaînes mais par des flux qui marchent vraiment (comme « En direct »), et partout, même hors de la maison.",
-    "Tuile « Catégories » en grand rectangle sur toute la largeur.",
-    "Podcasts avec pochette (ou pochette colorée si l'émission n'a pas d'image)."
+    "Défilement : les vidéos du bas défilent toutes seules ; pour déplacer le bloc du haut (recherche, barre des sections, grande vidéo), on balaie sur cette zone-là.",
+    "Tuile « Catégories » : un bloc de 4 petits carrés (2 par 2), plus joli, qui n'efface plus une ligne de chaînes.",
+    "L'écran ne s'éteint plus pendant la lecture, partout.",
+    "Freebox par des flux qui marchent, podcasts avec pochette."
   ],
   "apk": "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/YouPub.apk"
 }
