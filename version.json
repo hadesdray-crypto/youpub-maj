@@ -1,22 +1,23 @@
 {
-  "code": 617,
-  "nom": "1.0.617",
+  "code": 618,
+  "nom": "1.0.618",
   "changements": [
-    "Internet : anti-redirection. Un clic t'emmène seulement là où tu as touché ; les pages et fenêtres de pub sont fermées toutes seules et tu restes sur ta page. Les vidéos et fichiers passent toujours.",
-    "Internet : bouton flottant de téléchargement, déplaçable au doigt, avec le nombre de vidéos trouvées. Réglages : Menu › Bouton flottant (toujours, seulement quand une vidéo est trouvée, caché ; petit, moyen, grand).",
-    "Internet : plus fluide (l'onglet affiché passe en priorité, les onglets cachés se mettent en pause).",
-    "Rappel 616 : module Internet complet (téléchargement sur tous les sites, bloqueur de pub, file d'attente, partage depuis Brave/Firefox/Chrome)."
+    "Internet : VPN gratuit intégré (réseau Tor) : sans compte, sans pistage, avec le choix du pays (France, Belgique, Suisse, Canada, États-Unis… ou automatique). Bouton « VPN » en haut, à côté de « PUB ». Les pages, les téléchargements et la lecture passent par lui.",
+    "Internet : Menu › « VPN : nouvelle adresse » pour changer d'adresse en un appui.",
+    "Rappel 617 : anti-redirection, bouton flottant réglable, plus de fluidité."
   ],
-  "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.617/YouPub.apk",
+  "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.618/YouPub.apk",
   "morceaux": [
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-617.part0",
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-617.part1",
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-617.part2"
+    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-618.part0",
+    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-618.part1",
+    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-618.part2",
+    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-618.part3"
   ],
   "tailles": [
     80000000,
     80000000,
-    72879928
+    80000000,
+    530220
   ],
-  "sha256": "7e658f6d587301b21f9d419df90768990821426a82b0da59d5f8b2811dd3e501"
+  "sha256": "681cfe56f3fa3279630b85a3a3a14d566ccecd160119851000923f47030d358f"
 }
