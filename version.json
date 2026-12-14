@@ -1,24 +1,23 @@
 {
-  "code": 619,
-  "nom": "1.0.619",
+  "code": 620,
+  "nom": "1.0.620",
   "changements": [
-    "Téléchargements : nouvel écran avec deux onglets « En cours » et « Terminés », vignette et durée de chaque vidéo, taille, pourcentage, point rouge sur les nouveautés, menu ⋮ (lire, partager, renommer, dossier privé, copier le lien, rouvrir la page, supprimer), tri, « Tout mettre en pause / Tout reprendre ».",
-    "Langues : la fenêtre « Vidéos » montre toutes les langues de la vidéo et choisit le français d'office quand il existe (réglable dans le Menu). Repère VF / VOSTFR / MULTI d'après le titre. La langue s'affiche aussi dans la liste des téléchargements.",
-    "Accueil Internet : « Sites récemment utilisés » et bouton « Comment télécharger ? ».",
-    "Rappel 618 : VPN gratuit (Tor) avec choix du pays."
+    "Mises à jour beaucoup plus rapides : l'appli se télécharge d'un seul bloc depuis les serveurs rapides de GitHub ; en secours, les morceaux arrivent tous en même temps. Valable à partir de la prochaine mise à jour.",
+    "Toujours compatible avec toutes tes tablettes (anciennes comprises).",
+    "Rappel 619 : écran des téléchargements complet, langues et français d'office."
   ],
-  "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.619/YouPub.apk",
+  "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.620/YouPub.apk",
   "morceaux": [
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-619.part0",
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-619.part1",
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-619.part2",
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-619.part3"
+    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-620.part0",
+    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-620.part1",
+    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-620.part2",
+    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-620.part3"
   ],
   "tailles": [
     80000000,
     80000000,
     80000000,
-    546712
+    547476
   ],
-  "sha256": "a94db766d83ef3be36fa645ec8fd3bd9d1d2d2192abcf77d7f575a605ec79d88"
+  "sha256": "eeb762b26ca18d9580d943670c1a335e8a82b400c4b580cfa2cd0e1bf10078b9"
 }
