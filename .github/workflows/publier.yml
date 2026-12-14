@@ -1,0 +1,26 @@
+name: Publier la version (APK en un seul fichier)
+on:
+  push:
+    paths: [ "m/**", "version.json" ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recoller les morceaux
+        run: |
+          set -e
+          V=$(python3 -c "import json;print(json.load(open('version.json'))['nom'])")
+          echo "V=$V" >> $GITHUB_ENV
+          N=$(python3 -c "import json;print(json.load(open('version.json'))['code'])")
+          cat $(ls m/YouPub-$N.part* | sort -V) > YouPub.apk
+          echo "$(python3 -c "import json;print(json.load(open('version.json'))['sha256'])")  YouPub.apk" | sha256sum -c -
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.V }}
+          name: YouPub ${{ env.V }}
+          files: YouPub.apk
+          make_latest: true
