@@ -1,11 +1,1 @@
-{ 
-  "code": 626, 
-  "nom": "1.0.626", 
-  "changements": [ 
-    "Internet : quand le site ne donne qu'une qualité, l'appli cherche la liste complète (toutes qualités et langues).", 
-    "Le moteur de recherche des autres qualités se lance aussi quand il n'y a qu'un seul choix.", 
-    "Plus de fausse alerte « YouPub veille sur lui-même » due au moteur des pages." 
-  ], 
-  "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.626/YouPub.apk", 
-  "sha256": "81ff4152ba871ddb5521a2d9b43ec3991cade778a8b15edeb0ae58e69f5920d1" 
-} 
+{"code":627,"nom":"1.0.627","changements":"Choix des langues du lecteur de la page dans la fenêtre de téléchargement (français en premier). Fausse alerte de veille corrigée.","apk":"https://github.com/hadesdray-crypto/youpub-maj/releases/download/v627/YouPub.apk","sha256":"603f5a8e22057643c998a14e14b98a8fc7aac8800d5714d684693809639baced"}
