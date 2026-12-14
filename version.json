@@ -1,11 +1,13 @@
 {
-  "code": 620,
-  "nom": "1.0.620",
+  "code": 623,
+  "nom": "1.0.623",
   "changements": [
-    "Mises à jour beaucoup plus rapides : l'appli se télécharge d'un seul bloc depuis les serveurs rapides de GitHub ; en secours, les morceaux arrivent tous en même temps. Valable à partir de la prochaine mise à jour.",
-    "Toujours compatible avec toutes tes tablettes (anciennes comprises).",
-    "Rappel 619 : écran des téléchargements complet, langues et français d'office."
+    "Internet : téléchargement refait sur le modèle de l'appli d'InShot (cases qualité, AUDIO, langues, Fermer / Renommer / Télécharger).",
+    "Contre-mesures : si un réglage échoue, l'appli passe toute seule au suivant (image et son séparés puis recollés) ; auto-réparation.",
+    "Boutons Progression et Terminés directement en bas de l'écran.",
+    "Nouveau : saison entière, enregistrement pendant la lecture (secours), reprise après coupure, Wi-Fi seulement, sous-titres français, bilan d'échec.",
+    "Nouveau : mettre en VF une vidéo que tu as déjà (recherche du son français, recalage et collage automatiques)."
   ],
-  "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.620/YouPub.apk",
-  "sha256": "eeb762b26ca18d9580d943670c1a335e8a82b400c4b580cfa2cd0e1bf10078b9"
+  "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.623/YouPub.apk",
+  "sha256": "4d9ceab73fdad342ffa06b7bd9be39ab2735f4dabcd204307f6f0b788cfaef57"
 }
