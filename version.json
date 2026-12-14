@@ -7,17 +7,5 @@
     "Rappel 619 : écran des téléchargements complet, langues et français d'office."
   ],
   "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.620/YouPub.apk",
-  "morceaux": [
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-620.part0",
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-620.part1",
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-620.part2",
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-620.part3"
-  ],
-  "tailles": [
-    80000000,
-    80000000,
-    80000000,
-    547476
-  ],
   "sha256": "eeb762b26ca18d9580d943670c1a335e8a82b400c4b580cfa2cd0e1bf10078b9"
 }
