@@ -10,7 +10,7 @@
     "Moteurs de recherche : Google, DuckDuckGo, Qwant, Brave Search, Startpage, Ecosia, Bing.",
     "Mises à jour : l'appli se télécharge maintenant en 3 morceaux (elle dépasse la taille permise par GitHub), puis se recolle toute seule."
   ],
-  "apk": "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-616.part0",
+  "apk": "",
   "morceaux": [
     "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-616.part0",
     "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-616.part1",
