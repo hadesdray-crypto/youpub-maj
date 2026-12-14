@@ -1,13 +1,16 @@
 {
-  "code": 623,
-  "nom": "1.0.623",
+  "code": 624,
+  "nom": "1.0.624",
   "changements": [
-    "Internet : téléchargement refait sur le modèle de l'appli d'InShot (cases qualité, AUDIO, langues, Fermer / Renommer / Télécharger).",
-    "Contre-mesures : si un réglage échoue, l'appli passe toute seule au suivant (image et son séparés puis recollés) ; auto-réparation.",
-    "Boutons Progression et Terminés directement en bas de l'écran.",
-    "Nouveau : saison entière, enregistrement pendant la lecture (secours), reprise après coupure, Wi-Fi seulement, sous-titres français, bilan d'échec.",
-    "Nouveau : mettre en VF une vidéo que tu as déjà (recherche du son français, recalage et collage automatiques)."
+    "Flux cachés : l'appli reconnaît maintenant les vidéos dont l'adresse est déguisée.",
+    "Liens périmés : la page est rouverte en caché, un lien neuf est pris et le téléchargement continue où il en était.",
+    "Sites qui refusent tout : en dernier recours, la page télécharge elle-même les morceaux.",
+    "Contrôle du fichier fini (son présent, bonne durée), place libre vérifiée, morceaux déguisés en images nettoyés.",
+    "Directs : enregistrement jusqu'à ce que tu touches Pause. Sous-titres français des flux découpés.",
+    "Français gardé aussi avec le moteur de secours. Moteur de secours le plus récent quand le normal échoue.",
+    "Recettes à distance : les réglages par site se corrigent sans nouvelle mise à jour de l'appli.",
+    "Menu : toutes les images de la page, lecteurs de la page (VF, VOSTFR). Une page qui plante ne ferme plus l'appli."
   ],
-  "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.623/YouPub.apk",
-  "sha256": "4d9ceab73fdad342ffa06b7bd9be39ab2735f4dabcd204307f6f0b788cfaef57"
+  "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.624/YouPub.apk",
+  "sha256": "e592a0286cdc9310f687356c214f2604f731f4b063baa649ca97ae7a5da22f76"
 }
