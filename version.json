@@ -1,25 +1,22 @@
 {
-  "code": 616,
-  "nom": "1.0.616",
+  "code": 617,
+  "nom": "1.0.617",
   "changements": [
-    "Nouveau : module « Internet » (tuile Internet) : un navigateur qui repère toutes les vidéos et tous les sons des pages, et les télécharge dans la qualité choisie (4K, HD… ou son seul en MP3/M4A), sur YouTube, TikTok, Instagram, Facebook, X, Dailymotion, Vimeo et plus de 1000 sites.",
-    "Bloqueur de pub intégré (liste mise à jour chaque jour), fenêtres surgissantes bloquées ; les vidéos et fichiers ne sont jamais bloqués ; coupure possible site par site.",
-    "Téléchargements rapides : jusqu'à 8 à 16 connexions par fichier, file d'attente sans limite, de 1 à 6 en même temps, pause et reprise.",
-    "Tout est rangé dans Téléchargements › YouPub (bouton « Ouvrir le dossier YouPub »). Dossier privé à code en option.",
-    "Depuis Brave, Firefox, Chrome… : Partager › « Télécharger avec YouPub ».",
-    "Moteurs de recherche : Google, DuckDuckGo, Qwant, Brave Search, Startpage, Ecosia, Bing.",
-    "Mises à jour : l'appli se télécharge maintenant en 3 morceaux (elle dépasse la taille permise par GitHub), puis se recolle toute seule."
+    "Internet : anti-redirection. Un clic t'emmène seulement là où tu as touché ; les pages et fenêtres de pub sont fermées toutes seules et tu restes sur ta page. Les vidéos et fichiers passent toujours.",
+    "Internet : bouton flottant de téléchargement, déplaçable au doigt, avec le nombre de vidéos trouvées. Réglages : Menu › Bouton flottant (toujours, seulement quand une vidéo est trouvée, caché ; petit, moyen, grand).",
+    "Internet : plus fluide (l'onglet affiché passe en priorité, les onglets cachés se mettent en pause).",
+    "Rappel 616 : module Internet complet (téléchargement sur tous les sites, bloqueur de pub, file d'attente, partage depuis Brave/Firefox/Chrome)."
   ],
-  "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.616/YouPub.apk",
+  "apk": "https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.617/YouPub.apk",
   "morceaux": [
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-616.part0",
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-616.part1",
-    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-616.part2"
+    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-617.part0",
+    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-617.part1",
+    "https://raw.githubusercontent.com/hadesdray-crypto/youpub-maj/main/m/YouPub-617.part2"
   ],
   "tailles": [
     80000000,
     80000000,
-    72872868
+    72879928
   ],
-  "sha256": "7052210a2c0a8406157c620632c69e239668c735160cd664618b8bca89424992"
+  "sha256": "7e658f6d587301b21f9d419df90768990821426a82b0da59d5f8b2811dd3e501"
 }
