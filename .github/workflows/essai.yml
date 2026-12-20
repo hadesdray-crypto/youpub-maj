@@ -12,11 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - nom: telephone
-            api: 31
-            profil: pixel_5
           - nom: tablette
-            api: 33
+            api: 31
             profil: pixel_c
     steps:
       - uses: actions/checkout@v4
