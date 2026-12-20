@@ -77,11 +77,14 @@ def textes():
 
 def trouver(txt, exact=False, dernier=False, ident=None):
     res = []
+    w, h = taille()
     for n in noeuds():
         t = n.get("text") or n.get("content-desc") or ""
-        if (t == txt) if exact else (txt in t):
+        if (t.lower() == txt.lower()) if exact else (txt.lower() in t.lower()):
             if ident is None or ident in (n.get("resource-id") or ""):
-                res.append(bornes(n))
+                b = bornes(n)
+                if b[2] - b[0] > 4 and b[3] - b[1] > 4 and b[1] < max(w, h):
+                    res.append(b)
     if not res:
         return None
     return res[-1] if dernier else res[0]
@@ -162,6 +165,12 @@ def vivant():
     return bool(sh("pidof", P).strip())
 
 
+def chaines_enregistrees():
+    time.sleep(1.0)
+    m = re.search(r'name="chaines_anim">(.*?)</string>', lire_prefs(), re.S)
+    return m.group(1).replace("&quot;", '"') if m else ""
+
+
 def lire_prefs():
     return subprocess.run(["adb", "exec-out", "cat", "/data/data/%s/shared_prefs/youpub.xml" % P], capture_output=True, text=True, timeout=30).stdout
 
@@ -224,16 +233,21 @@ def essai_chaines():
     note("== Ordre, nombre de tours, suppression d'étape ==")
     defiler_vers("1. Rick parle")
     toucher("Après", exact=True)
+    c = chaines_enregistrees(); note("  enregistré : " + c)
+    verifier("« Après » déplace l'étape 1 en 2", c.find("rick_bof") < c.find("rick_parle") < c.find("rick_bras") and c.find("rick_bof") > 0)
     tout_en_haut(); defiler_vers("1. Rick bof")
-    verifier("« Après » déplace l'étape 1 en 2", a("1. Rick bof") and a("2. Rick parle"))
     toucher("1 fois", exact=True)
-    verifier("« 1 fois » devient « 2 fois »", a("2 fois") and a("Jouée 2 fois de suite"))
+    c = chaines_enregistrees()
+    verifier("« 1 fois » devient « 2 fois »", '"gif":"rick_bof","tours":2' in c)
     tout_en_haut()
     verifier("durée totale passée à 12 s", a("3 animations · 12 s"))
-    defiler_vers("3. Rick bras")
+    defiler_vers("3. Rick bras"); glisser(True)
+    capture("avant-enlever")
     toucher("Enlever", exact=True, dernier=True)
+    c = chaines_enregistrees(); note("  enregistré : " + c)
+    verifier("« Enlever » retire la dernière étape", "rick_bras" not in c and "rick_parle" in c)
     tout_en_haut()
-    verifier("« Enlever » retire la dernière étape", a("2 animations · 9 s"))
+    verifier("résumé à jour : 2 animations · 9 s", a("2 animations · 9 s"))
 
     note("== Quand elle sort ==")
     defiler_vers("Rarement")
@@ -245,18 +259,20 @@ def essai_chaines():
     toucher("Accueil", exact=True, attente=0.8)
     toucher("Films", exact=True, attente=0.8)
     toucher("Enregistrer", exact=True)
-    defiler_vers("Accueil, Films")
-    verifier("moments enregistrés (Accueil, Films)", a("Accueil, Films"))
+    c = chaines_enregistrees(); note("  enregistré : " + c)
+    verifier("moments enregistrés (Accueil, Films), fréquence « Rarement »", '"moments":["accueil","films"]' in c and '"frequence":15' in c)
+    verifier("moments affichés", defiler_vers("Accueil, Films"))
     defiler_vers("Avec du son")
     toucher("Avec du son", exact=True)
-    defiler_vers("Seulement sur les écrans de son")
-    verifier("contenu « Avec du son » pris", a("Seulement sur les écrans de son"))
+    c = chaines_enregistrees()
+    verifier("contenu « Avec du son » pris", '"contenu":2' in c and defiler_vers("Seulement sur les écrans de son"))
     capture("quand-elle-sort")
     debordements("réglage d'une chaîne (quand elle sort)")
-    defiler_vers("Seulement quand je la lance")
+    tout_en_haut(); defiler_vers("Seulement quand je la lance")
     toucher("Seulement quand je la lance", exact=True)
     verifier("« Seulement quand je la lance » : explication affichée, moments masqués",
              defiler_vers("touche deux fois Rick ou Morty") and not a("Choisir les moments"))
+    capture("seulement-quand-je-la-lance")
     tout_en_haut(); defiler_vers("Rarement"); toucher("Rarement", exact=True)
 
     note("== Nom, liste, suppression ==")
@@ -266,7 +282,8 @@ def essai_chaines():
     sh("input", "text", "X")
     capture("nom")
     toucher("Enregistrer", exact=True)
-    verifier("nom changé", a("Chaîne 1X"))
+    c = chaines_enregistrees()
+    verifier("nom changé", '"nom":"Chaîne 1X"' in c and a("Chaîne 1X"))
     retour()
     verifier("retour : la liste montre la chaîne et son résumé", a("Nouvelle chaîne") and a("Chaîne 1X") and a("2 animations"))
     capture("liste-1")
@@ -277,17 +294,14 @@ def essai_chaines():
     toucher("Fermer", exact=True)
     toucher("Nouvelle chaîne")
     retour()
-    verifier("deuxième chaîne (vide) dans la liste", a("Chaîne 2") and a("Vide"))
+    verifier("deuxième chaîne (vide) dans la liste", defiler_vers("Chaîne 2") and a("Vide"))
+    glisser(True)
+    capture("liste-2")
     toucher("Supprimer", exact=True, dernier=True)
     capture("supprimer-question")
     toucher("Supprimer", exact=True, ident="button1")
-    verifier("suppression : la chaîne 2 a disparu, la 1 reste", (not a("Chaîne 2")) and a("Chaîne 1X"))
-    prefs = lire_prefs()
-    m = re.search(r'name="chaines_anim">(.*?)</string>', prefs, re.S)
-    note("  enregistré : " + (m.group(1)[:400] if m else "RIEN"))
-    verifier("chaîne enregistrée dans le téléphone (2 étapes, fréquence 15, contenu 2, 2 moments)",
-             bool(m) and "rick_bof" in m.group(1) and "rick_parle" in m.group(1) and "frequence&quot;:15" in m.group(1)
-             and "contenu&quot;:2" in m.group(1) and "accueil" in m.group(1) and "films" in m.group(1))
+    c = chaines_enregistrees(); note("  enregistré : " + c)
+    verifier("suppression : la chaîne 2 a disparu, la 1 reste", '"nom":"Chaîne 2"' not in c and '"nom":"Chaîne 1X"' in c)
     verifier("l'appli tourne toujours", vivant())
 
 
@@ -311,9 +325,9 @@ def essai_galerie():
     verifier("choix de la chaîne proposé", a("Dans quelle chaîne ?") and a("Nouvelle chaîne…"))
     toucher("Chaîne 1X")
     time.sleep(3)
-    tout_en_haut()
-    ok = defiler_vers("3. Rick + Morty : danse 1")
-    verifier("animation ajoutée à la chaîne depuis la galerie, réglage ouvert", ok)
+    c = chaines_enregistrees(); note("  enregistré : " + c)
+    verifier("animation ajoutée à la chaîne depuis la galerie", "duo04" in c)
+    verifier("le réglage de cette chaîne s'ouvre", a("Changer le nom") and a("Chaîne 1X"))
     capture("chaine-depuis-galerie")
     verifier("l'appli tourne toujours", vivant())
 
@@ -351,20 +365,26 @@ def essai_plein_ecran():
             break
         retour()
     capture("accueil")
-    if not toucher("Freebox", attente=14):
-        w, h = taille()
-        sh("input", "swipe", str(int(w * 0.8)), str(int(h * 0.3)), str(int(w * 0.2)), str(int(h * 0.3)), "300"); time.sleep(1)
-        toucher("Freebox", attente=14)
+    b = trouver("En direct") or trouver("Mode voiture")
+    w, h = taille()
+    y = (b[1] + b[3]) // 2 if b else int(h * 0.3)
+    for _ in range(8):
+        if trouver("Freebox"):
+            break
+        sh("input", "swipe", str(int(w * 0.8)), str(y), str(int(w * 0.3)), str(y), "400"); time.sleep(1)
+    toucher("Freebox", attente=16)
     capture("freebox-liste")
     ts = textes()
     note("  textes Freebox : " + str(ts[:40]))
     cible = None
-    for nom in ("France 24", "Franceinfo", "franceinfo", "TV5", "Arte", "ARTE", "BFM", "LCP", "Gulli", "France 2", "TF1"):
-        if trouver(nom):
+    for nom in ("France 24", "Franceinfo", "TV5", "Arte", "BFM", "LCP", "Gulli", "France 2", "TF1", "Euronews", "RMC", "CNews", "C8", "W9", "TMC", "M6"):
+        b = trouver(nom)
+        if b and b[1] > h * 0.35:
             cible = nom
             break
     if cible:
-        toucher(cible, attente=16)
+        b = trouver(cible)
+        sh("input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(18)
     else:
         w, h = taille()
         sh("input", "tap", str(w // 4), str(int(h * 0.8))); time.sleep(16)
@@ -406,6 +426,7 @@ def main():
     note("Appareil : %s, écran %s" % (NOM, taille()))
     sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
     capture("demarrage")
+    toucher("Passer", exact=True)
     note("  devant : " + devant())
     note("  textes : " + str(textes()[:30]))
     for etape in (essai_chaines, essai_galerie, essai_en_vrai, essai_plein_ecran):
