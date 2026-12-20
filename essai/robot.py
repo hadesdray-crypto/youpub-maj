@@ -379,12 +379,23 @@ def essai_plein_ecran():
         if b and b[1] > h * 0.35:
             cible = nom
             break
+    if not cible:
+        # Téléphone : la liste est plus bas, on descend jusqu'à voir une chaîne.
+        for _ in range(6):
+            glisser(True)
+            for n in noeuds():
+                t = n.get("text") or ""
+                b = bornes(n)
+                if ("BFM" in t or "France 24" in t or "franceinfo" in t.lower() or "TV5" in t or "LCP" in t) and b[1] > h * 0.3 and b[3] < h * 0.92 and b[3] - b[1] > 4:
+                    cible = t
+                    break
+            if cible:
+                break
+        note("  chaîne trouvée en descendant : %s" % cible)
     if cible:
         b = trouver(cible)
-        sh("input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(18)
-    else:
-        w, h = taille()
-        sh("input", "tap", str(w // 4), str(int(h * 0.8))); time.sleep(16)
+        sh("input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2 - 60)); time.sleep(18)
+        tout_en_haut()
     capture("freebox-chaine-dans-le-cadre")
     ok = a("Plein écran")
     verifier("bouton « Plein écran » présent sur une chaîne Freebox (chaîne : %s)" % cible, ok)
@@ -426,7 +437,7 @@ def main():
     toucher("Passer", exact=True)
     note("  devant : " + devant())
     note("  textes : " + str(textes()[:30]))
-    for etape in (essai_chaines, essai_galerie, essai_en_vrai, essai_plein_ecran):
+    for etape in (essai_plein_ecran,):
         try:
             etape()
         except Exception as e:

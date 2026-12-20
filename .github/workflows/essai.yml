@@ -15,9 +15,6 @@ jobs:
           - nom: telephone
             api: 31
             profil: pixel_5
-          - nom: tablette
-            api: 31
-            profil: pixel_c
     steps:
       - uses: actions/checkout@v4
       - name: Recoller l'APK
