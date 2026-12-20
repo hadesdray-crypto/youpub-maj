@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""Robot d'essai : pilote l'appli par adb, note chaque vérification, garde des captures."""
+import io
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+P = "fr.hadesdray.youpub"
+OUT = sys.argv[1]
+NOM = sys.argv[2]
+os.makedirs(OUT, exist_ok=True)
+J = open(os.path.join(OUT, "verifications.txt"), "w")
+N = [0]
+try:
+    from PIL import Image
+except Exception:
+    Image = None
+
+
+def note(t):
+    J.write(t + "\n"); J.flush(); print(t, flush=True)
+
+
+def sh(*a, t=60):
+    try:
+        return subprocess.run(["adb", "shell", *a], capture_output=True, text=True, timeout=t).stdout
+    except Exception as e:
+        return "ERR " + str(e)
+
+
+def taille():
+    m = re.search(r"(\d+)x(\d+)", sh("wm", "size"))
+    return (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
+
+
+def capture(nom):
+    N[0] += 1
+    base = os.path.join(OUT, "%02d-%s" % (N[0], nom))
+    try:
+        d = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+        if Image is not None:
+            im = Image.open(io.BytesIO(d)).convert("RGB")
+            im = im.resize((im.width // 2, im.height // 2))
+            im.save(base + ".jpg", quality=70)
+        else:
+            open(base + ".png", "wb").write(d)
+    except Exception as e:
+        note("capture ratee %s : %s" % (nom, e))
+
+
+def arbre():
+    for _ in range(4):
+        sh("uiautomator", "dump", "/sdcard/d.xml", t=40)
+        try:
+            x = subprocess.run(["adb", "exec-out", "cat", "/sdcard/d.xml"], capture_output=True, timeout=30).stdout
+            return ET.fromstring(x)
+        except Exception:
+            time.sleep(1.5)
+    return None
+
+
+def noeuds():
+    r = arbre()
+    return [] if r is None else list(r.iter("node"))
+
+
+def bornes(n):
+    return list(map(int, re.findall(r"-?\d+", n.get("bounds") or "0 0 0 0")))
+
+
+def textes():
+    return [(n.get("text") or n.get("content-desc") or "") for n in noeuds() if (n.get("text") or n.get("content-desc"))]
+
+
+def trouver(txt, exact=False, dernier=False, ident=None):
+    res = []
+    for n in noeuds():
+        t = n.get("text") or n.get("content-desc") or ""
+        if (t == txt) if exact else (txt in t):
+            if ident is None or ident in (n.get("resource-id") or ""):
+                res.append(bornes(n))
+    if not res:
+        return None
+    return res[-1] if dernier else res[0]
+
+
+def a(txt):
+    return trouver(txt) is not None
+
+
+def toucher(txt, exact=False, dernier=False, ident=None, attente=2.0):
+    b = trouver(txt, exact, dernier, ident)
+    note("  toucher %r : %s" % (txt, b))
+    if not b:
+        return False
+    sh("input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+    time.sleep(attente)
+    return True
+
+
+def verifier(nom, cond):
+    note(("OK    " if cond else "ECHEC ") + nom)
+    return cond
+
+
+def glisser(haut=True):
+    w, h = taille()
+    if haut:
+        sh("input", "swipe", str(w // 2), str(int(h * 0.70)), str(w // 2), str(int(h * 0.35)), "350")
+    else:
+        sh("input", "swipe", str(w // 2), str(int(h * 0.35)), str(w // 2), str(int(h * 0.70)), "350")
+    time.sleep(1.0)
+
+
+def defiler_vers(txt, maxi=14):
+    for _ in range(maxi):
+        b = trouver(txt)
+        w, h = taille()
+        if b and b[3] < h * 0.93 and b[1] > h * 0.08:
+            return True
+        glisser(True)
+    return a(txt)
+
+
+def tout_en_haut():
+    for _ in range(8):
+        glisser(False)
+
+
+def retour():
+    sh("input", "keyevent", "KEYCODE_BACK"); time.sleep(1.5)
+
+
+def debordements(ecran):
+    """Aucun texte ne doit sortir de l'écran sur les côtés."""
+    w, h = taille()
+    mauvais = []
+    for n in noeuds():
+        t = n.get("text") or ""
+        if not t:
+            continue
+        b = bornes(n)
+        if b[0] < 0 or b[2] > w:
+            mauvais.append((t[:40], b))
+    verifier("%s : aucun texte ne sort de l'écran%s" % (ecran, (" " + str(mauvais[:4])) if mauvais else ""), not mauvais)
+
+
+def ouvrir(activite, attente=4):
+    sh("am", "start", "-n", P + "/.ui." + activite); time.sleep(attente)
+
+
+def devant():
+    s = sh("dumpsys", "activity", "activities")
+    m = re.search(r"(?:topResumedActivity|mResumedActivity|ResumedActivity)[^\n]*", s)
+    return m.group(0) if m else ""
+
+
+def vivant():
+    return bool(sh("pidof", P).strip())
+
+
+def lire_prefs():
+    return subprocess.run(["adb", "exec-out", "cat", "/data/data/%s/shared_prefs/youpub.xml" % P], capture_output=True, text=True, timeout=30).stdout
+
+
+def essai_chaines():
+    note("== Réglages Rick et Morty ==")
+    ouvrir("VoixPersonnageActivity")
+    capture("reglages-haut")
+    verifier("écran des réglages ouvert", a("Rick et Morty : tes réglages"))
+    debordements("réglages")
+    verifier("bouton vers les chaînes présent", defiler_vers("Chaînes d'animations (plusieurs"))
+    capture("reglages-bas")
+    toucher("Chaînes d'animations (plusieurs")
+    verifier("écran des chaînes ouvert", a("Nouvelle chaîne"))
+    verifier("liste vide annoncée", a("Aucune chaîne pour l'instant"))
+    capture("chaines-vide")
+
+    note("== Créer une chaîne ==")
+    toucher("Nouvelle chaîne")
+    verifier("réglage de la chaîne ouvert", a("Chaîne 1") and defiler_vers("Ajouter une animation"))
+    capture("chaine-neuve")
+    toucher("Ajouter une animation", attente=4)
+    verifier("galerie ouverte pour choisir", a("Choisis une animation"))
+    capture("galerie-choix")
+    debordements("galerie (choix)")
+    verifier("animation Rick parle visible", toucher("Rick parle", exact=True))
+    defiler_vers("1. Rick parle")
+    verifier("étape 1 ajoutée", a("1. Rick parle"))
+    defiler_vers("Ajouter une animation"); toucher("Ajouter une animation", attente=4)
+    toucher("Rick bof", exact=True)
+    defiler_vers("Ajouter une animation"); toucher("Ajouter une animation", attente=4)
+    toucher("Rick bras", exact=True)
+    tout_en_haut()
+    ok3 = defiler_vers("3. Rick bras")
+    verifier("trois étapes, dans l'ordre d'ajout", ok3 and a("2. Rick bof"))
+    capture("chaine-3-etapes")
+    debordements("réglage d'une chaîne (étapes)")
+
+    note("== Aperçu de la chaîne ==")
+    tout_en_haut()
+    verifier("résumé 3 animations · 9 s", a("3 animations · 9 s"))
+    capture("apercu-avant")
+    toucher("Voir la chaîne en entier", attente=1.2)
+    vus = []
+    t0 = time.time()
+    while time.time() - t0 < 16:
+        for t in textes():
+            if t.startswith("Animation ") or t.startswith("Fin de la chaîne"):
+                if not vus or vus[-1][1] != t:
+                    vus.append((round(time.time() - t0, 1), t))
+                    capture("apercu-%d" % len(vus))
+        if vus and vus[-1][1].startswith("Fin"):
+            break
+    note("  aperçu : " + str(vus))
+    libelles = [v[1] for v in vus]
+    verifier("aperçu : étape 1 puis 2 puis 3 puis fin",
+             any("1 sur 3" in x for x in libelles) and any("2 sur 3" in x for x in libelles)
+             and any("3 sur 3" in x for x in libelles) and any(x.startswith("Fin") for x in libelles))
+
+    note("== Ordre, nombre de tours, suppression d'étape ==")
+    defiler_vers("1. Rick parle")
+    toucher("Après", exact=True)
+    tout_en_haut(); defiler_vers("1. Rick bof")
+    verifier("« Après » déplace l'étape 1 en 2", a("1. Rick bof") and a("2. Rick parle"))
+    toucher("1 fois", exact=True)
+    verifier("« 1 fois » devient « 2 fois »", a("2 fois") and a("Jouée 2 fois de suite"))
+    tout_en_haut()
+    verifier("durée totale passée à 12 s", a("3 animations · 12 s"))
+    defiler_vers("3. Rick bras")
+    toucher("Enlever", exact=True, dernier=True)
+    tout_en_haut()
+    verifier("« Enlever » retire la dernière étape", a("2 animations · 9 s"))
+
+    note("== Quand elle sort ==")
+    defiler_vers("Rarement")
+    capture("frequence")
+    toucher("Rarement", exact=True)
+    defiler_vers("Choisir les moments")
+    toucher("Choisir les moments")
+    capture("moments")
+    toucher("Accueil", exact=True, attente=0.8)
+    toucher("Films", exact=True, attente=0.8)
+    toucher("Enregistrer", exact=True)
+    defiler_vers("Accueil, Films")
+    verifier("moments enregistrés (Accueil, Films)", a("Accueil, Films"))
+    defiler_vers("Avec du son")
+    toucher("Avec du son", exact=True)
+    defiler_vers("Seulement sur les écrans de son")
+    verifier("contenu « Avec du son » pris", a("Seulement sur les écrans de son"))
+    capture("quand-elle-sort")
+    debordements("réglage d'une chaîne (quand elle sort)")
+    defiler_vers("Seulement quand je la lance")
+    toucher("Seulement quand je la lance", exact=True)
+    verifier("« Seulement quand je la lance » : explication affichée, moments masqués",
+             defiler_vers("touche deux fois Rick ou Morty") and not a("Choisir les moments"))
+    tout_en_haut(); defiler_vers("Rarement"); toucher("Rarement", exact=True)
+
+    note("== Nom, liste, suppression ==")
+    tout_en_haut()
+    toucher("Changer le nom")
+    sh("input", "keyevent", "KEYCODE_MOVE_END")
+    sh("input", "text", "X")
+    capture("nom")
+    toucher("Enregistrer", exact=True)
+    verifier("nom changé", a("Chaîne 1X"))
+    retour()
+    verifier("retour : la liste montre la chaîne et son résumé", a("Nouvelle chaîne") and a("Chaîne 1X") and a("2 animations"))
+    capture("liste-1")
+    debordements("liste des chaînes")
+    toucher("Voir", exact=True, attente=1.5)
+    capture("voir-fenetre")
+    verifier("fenêtre « Voir » ouverte", a("Revoir") and a("Fermer"))
+    toucher("Fermer", exact=True)
+    toucher("Nouvelle chaîne")
+    retour()
+    verifier("deuxième chaîne (vide) dans la liste", a("Chaîne 2") and a("Vide"))
+    toucher("Supprimer", exact=True, dernier=True)
+    capture("supprimer-question")
+    toucher("Supprimer", exact=True, ident="button1")
+    verifier("suppression : la chaîne 2 a disparu, la 1 reste", (not a("Chaîne 2")) and a("Chaîne 1X"))
+    prefs = lire_prefs()
+    m = re.search(r'name="chaines_anim">(.*?)</string>', prefs, re.S)
+    note("  enregistré : " + (m.group(1)[:400] if m else "RIEN"))
+    verifier("chaîne enregistrée dans le téléphone (2 étapes, fréquence 15, contenu 2, 2 moments)",
+             bool(m) and "rick_bof" in m.group(1) and "rick_parle" in m.group(1) and "frequence&quot;:15" in m.group(1)
+             and "contenu&quot;:2" in m.group(1) and "accueil" in m.group(1) and "films" in m.group(1))
+    verifier("l'appli tourne toujours", vivant())
+
+
+def essai_galerie():
+    note("== Galerie ==")
+    ouvrir("GalerieAnimActivity", 5)
+    capture("galerie")
+    verifier("galerie ouverte, bouton des chaînes présent", a("Toutes les animations") and a("Chaînes d'animations (plusieurs"))
+    debordements("galerie")
+    toucher("Akatsuki", exact=True, attente=3)
+    capture("galerie-akatsuki")
+    verifier("filtre Akatsuki", a("Akatsuki, Rick : debout") or a("Akatsuki, les deux : debout"))
+    toucher("Les deux", exact=True, attente=3)
+    toucher("Rick + Morty : danse 1", attente=2.5)
+    capture("galerie-fenetre")
+    verifier("fenêtre d'une animation : chaîne, moment précis, moments de vie",
+             a("Mettre dans une chaîne d'animations") and a("La choisir pour un moment précis"))
+    debordements("fenêtre d'une animation")
+    toucher("Mettre dans une chaîne d'animations")
+    capture("galerie-quelle-chaine")
+    verifier("choix de la chaîne proposé", a("Dans quelle chaîne ?") and a("Nouvelle chaîne…"))
+    toucher("Chaîne 1X")
+    time.sleep(3)
+    tout_en_haut()
+    ok = defiler_vers("3. Rick + Morty : danse 1")
+    verifier("animation ajoutée à la chaîne depuis la galerie, réglage ouvert", ok)
+    capture("chaine-depuis-galerie")
+    verifier("l'appli tourne toujours", vivant())
+
+
+def essai_en_vrai():
+    """La chaîne sort toute seule à l'arrivée du personnage sur l'accueil."""
+    note("== La chaîne sort toute seule à l'accueil ==")
+    sh("am", "force-stop", P); time.sleep(2)
+    x = lire_prefs()
+    chaine = ('[{"id":"t1","nom":"Essai","etapes":[{"gif":"duo04","tours":1},{"gif":"rick_pouce","tours":1},{"gif":"morty_chute","tours":1}],'
+              '"moments":["accueil","arrive","blase","morty","general"],"frequence":100,"contenu":0}]').replace('"', "&quot;")
+    if 'name="chaines_anim"' in x:
+        x = re.sub(r'<string name="chaines_anim">.*?</string>', '<string name="chaines_anim">' + chaine + "</string>", x, flags=re.S)
+    else:
+        x = x.replace("</map>", '    <string name="chaines_anim">' + chaine + "</string>\n</map>")
+    open("/tmp/youpub.xml", "w").write(x)
+    subprocess.run(["adb", "push", "/tmp/youpub.xml", "/data/local/tmp/youpub.xml"], capture_output=True, timeout=60)
+    sh("D=/data/data/%s; cp /data/local/tmp/youpub.xml $D/shared_prefs/youpub.xml; U=$(stat -c %%u $D); chown $U:$U $D/shared_prefs/youpub.xml; chmod 660 $D/shared_prefs/youpub.xml; restorecon -R $D/shared_prefs" % P)
+    sh("am", "start", "-n", P + "/.ui.MainActivity")
+    t0 = time.time()
+    i = 0
+    while time.time() - t0 < 26:
+        i += 1
+        capture("accueil-chaine-%02d-a-%ds" % (i, int(time.time() - t0)))
+        time.sleep(0.6)
+    verifier("l'appli tourne toujours après la chaîne à l'accueil", vivant())
+    note("  (les captures accueil-chaine-* montrent les trois animations à la suite : à regarder)")
+
+
+def essai_plein_ecran():
+    note("== Plein écran d'une chaîne Freebox ==")
+    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(6)
+    for _ in range(3):
+        if a("Freebox"):
+            break
+        retour()
+    capture("accueil")
+    if not toucher("Freebox", attente=14):
+        w, h = taille()
+        sh("input", "swipe", str(int(w * 0.8)), str(int(h * 0.3)), str(int(w * 0.2)), str(int(h * 0.3)), "300"); time.sleep(1)
+        toucher("Freebox", attente=14)
+    capture("freebox-liste")
+    ts = textes()
+    note("  textes Freebox : " + str(ts[:40]))
+    cible = None
+    for nom in ("France 24", "Franceinfo", "franceinfo", "TV5", "Arte", "ARTE", "BFM", "LCP", "Gulli", "France 2", "TF1"):
+        if trouver(nom):
+            cible = nom
+            break
+    if cible:
+        toucher(cible, attente=16)
+    else:
+        w, h = taille()
+        sh("input", "tap", str(w // 4), str(int(h * 0.8))); time.sleep(16)
+    capture("freebox-chaine-dans-le-cadre")
+    ok = a("Plein écran")
+    verifier("bouton « Plein écran » présent sur une chaîne Freebox (chaîne : %s)" % cible, ok)
+    if ok:
+        toucher("Plein écran", attente=6)
+        d = devant()
+        note("  devant : " + d)
+        verifier("le lecteur plein écran s'ouvre", "LiveActivity" in d)
+        rot = sh("dumpsys", "window", "displays")
+        m = re.search(r"mCurrentRotation=(\w+)|mRotation=(\w+)", rot)
+        w, h = taille()
+        s = sh("dumpsys", "display")
+        m2 = re.search(r"mCurrentOrientation=(\d)", s)
+        note("  rotation : %s / %s" % (m.group(0) if m else "?", m2.group(0) if m2 else "?"))
+        capture("freebox-plein-ecran")
+        time.sleep(5)
+        capture("freebox-plein-ecran-2")
+        w2 = h2 = 0
+        try:
+            d2 = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+            w2 = int.from_bytes(d2[16:20], "big"); h2 = int.from_bytes(d2[20:24], "big")
+        except Exception:
+            pass
+        note("  image de l'écran : %dx%d" % (w2, h2))
+        verifier("image couchée (plus large que haute)", w2 > h2)
+        sh("input", "tap", str(max(w2, h2) // 2), str(min(w2, h2) // 2)); time.sleep(1)
+        capture("freebox-plein-ecran-commandes")
+        retour(); time.sleep(4)
+        capture("freebox-retour-cadre")
+        verifier("retour à l'accueil, l'appli tourne toujours", vivant() and "MainActivity" in devant())
+        time.sleep(4)
+        capture("freebox-retour-cadre-2")
+
+
+def main():
+    note("Appareil : %s, écran %s" % (NOM, taille()))
+    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
+    capture("demarrage")
+    note("  devant : " + devant())
+    note("  textes : " + str(textes()[:30]))
+    for etape in (essai_chaines, essai_galerie, essai_en_vrai, essai_plein_ecran):
+        try:
+            etape()
+        except Exception as e:
+            note("ECHEC %s : erreur du robot %r" % (etape.__name__, e))
+            capture("erreur-" + etape.__name__)
+    c = sh("logcat", "-d", "-s", "AndroidRuntime:E")
+    verifier("aucun plantage dans le journal du téléphone", "FATAL EXCEPTION" not in c)
+    note("FIN")
+
+
+main()

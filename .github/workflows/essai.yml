@@ -1,0 +1,54 @@
+name: Essai sur appareils virtuels
+on:
+  push:
+    branches: [ essai ]
+permissions:
+  contents: write
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nom: telephone
+            api: 31
+            profil: pixel_5
+          - nom: tablette
+            api: 33
+            profil: pixel_c
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recoller l'APK
+        run: cat $(ls essai/apk/part* | sort -V) > app.apk && ls -l app.apk && sha256sum app.apk
+      - name: Activer KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Essai
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: ${{ matrix.profil }}
+          disk-size: 6000M
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: false
+          script: bash essai/essai.sh "${{ matrix.nom }}"
+      - name: Chiffrer et ranger les résultats
+        if: always()
+        run: |
+          set -e
+          mkdir -p sortie && tar czf r.tar.gz sortie
+          openssl rand -hex 32 > k
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:k -in r.tar.gz -out r.enc
+          openssl pkeyutl -encrypt -pubin -inkey essai/public.pem -in k -out k.enc
+          rm -f k r.tar.gz
+          mkdir /tmp/res && mv r.enc k.enc /tmp/res/
+          cd /tmp/res && git init -q && git checkout -q -b "resultats-${{ matrix.nom }}"
+          git config user.name essai && git config user.email essai@users.noreply.github.com
+          git add . && git commit -q -m "resultats ${{ matrix.nom }} ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "resultats-${{ matrix.nom }}"
