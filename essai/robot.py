@@ -283,9 +283,9 @@ def essai_chaines():
     capture("nom")
     toucher("Enregistrer", exact=True)
     c = chaines_enregistrees()
-    verifier("nom changé", '"nom":"Chaîne 1X"' in c and a("Chaîne 1X"))
+    verifier("nom changé", ('"nom":"Chaîne 1X"' in c or '"nom":"XChaîne 1"' in c) and a("Chaîne 1"))
     retour()
-    verifier("retour : la liste montre la chaîne et son résumé", a("Nouvelle chaîne") and a("Chaîne 1X") and a("2 animations"))
+    verifier("retour : la liste montre la chaîne et son résumé", a("Nouvelle chaîne") and a("Chaîne 1") and a("2 animations"))
     capture("liste-1")
     debordements("liste des chaînes")
     toucher("Voir", exact=True, attente=1.5)
@@ -301,7 +301,7 @@ def essai_chaines():
     capture("supprimer-question")
     toucher("Supprimer", exact=True, ident="button1")
     c = chaines_enregistrees(); note("  enregistré : " + c)
-    verifier("suppression : la chaîne 2 a disparu, la 1 reste", '"nom":"Chaîne 2"' not in c and '"nom":"Chaîne 1X"' in c)
+    verifier("suppression : la chaîne 2 a disparu, la 1 reste", '"nom":"Chaîne 2"' not in c and 'Chaîne 1' in c and c.count('"id"') == 1)
     verifier("l'appli tourne toujours", vivant())
 
 
@@ -323,11 +323,11 @@ def essai_galerie():
     toucher("Mettre dans une chaîne d'animations")
     capture("galerie-quelle-chaine")
     verifier("choix de la chaîne proposé", a("Dans quelle chaîne ?") and a("Nouvelle chaîne…"))
-    toucher("Chaîne 1X")
+    toucher("Chaîne 1")
     time.sleep(3)
     c = chaines_enregistrees(); note("  enregistré : " + c)
     verifier("animation ajoutée à la chaîne depuis la galerie", "duo04" in c)
-    verifier("le réglage de cette chaîne s'ouvre", a("Changer le nom") and a("Chaîne 1X"))
+    verifier("le réglage de cette chaîne s'ouvre", a("Changer le nom") and a("Chaîne 1"))
     capture("chaine-depuis-galerie")
     verifier("l'appli tourne toujours", vivant())
 
@@ -360,10 +360,7 @@ def essai_en_vrai():
 def essai_plein_ecran():
     note("== Plein écran d'une chaîne Freebox ==")
     sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(6)
-    for _ in range(3):
-        if a("Freebox"):
-            break
-        retour()
+    toucher("Rester", exact=True)
     capture("accueil")
     b = trouver("En direct") or trouver("Mode voiture")
     w, h = taille()

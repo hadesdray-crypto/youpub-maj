@@ -12,6 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - nom: telephone
+            api: 31
+            profil: pixel_5
           - nom: tablette
             api: 31
             profil: pixel_c
