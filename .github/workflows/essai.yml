@@ -1,7 +1,7 @@
 name: Essai sur appareils virtuels
 on:
   push:
-    branches: [ essai ]
+    branches: [ essai-629 ]
 permissions:
   contents: write
 jobs:
