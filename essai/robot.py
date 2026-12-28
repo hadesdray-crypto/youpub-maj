@@ -430,14 +430,138 @@ def essai_plein_ecran():
         capture("freebox-retour-cadre-2")
 
 
+CATS = ["Actualité scientifique", "Espace", "Physique", "Chimie", "Vivant", "Animaux", "Nature & Terre", "Corps & santé",
+        "Cerveau & psychologie", "Technologie", "Intelligence artificielle", "Informatique", "Ingénierie & énergie", "Maths",
+        "Histoire", "Archéologie & préhistoire", "Expériences", "Esprit critique", "Documentaires", "Conférences"]
+
+
+def bande(nom):
+    b = trouver("En direct") or trouver("Mode voiture")
+    w, h = taille()
+    y = (b[1] + b[3]) // 2 if b else int(h * 0.3)
+    for _ in range(10):
+        if trouver(nom):
+            return True
+        sh("input", "swipe", str(int(w * 0.8)), str(y), str(int(w * 0.3)), str(y), "400"); time.sleep(1)
+    return trouver(nom) is not None
+
+
+def essai_science():
+    note("== Science ==")
+    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(6)
+    toucher("Rester", exact=True)
+    verifier("tuile Science trouvée", bande("Science"))
+    toucher("Science", attente=50)
+    capture("science-tout")
+    ts = textes()
+    note("  textes Science (tout) : " + str(ts[:60]))
+    verifier("Science : tuile Catégories présente", a("Catégories"))
+    debordements("Science")
+    glisser(True); capture("science-tout-2"); note("  suite : " + str(textes()[:60]))
+    glisser(True); capture("science-tout-3"); note("  suite : " + str(textes()[:60]))
+    for lab in CATS:
+        if not trouver("Catégories", exact=True):
+            tout_en_haut(); time.sleep(3)
+        if not toucher("Catégories", exact=True, attente=2.5):
+            verifier("catégorie %s : tuile Catégories introuvable" % lab, False); continue
+        if lab == CATS[0]:
+            capture("categories-liste"); note("  liste : " + str(textes()[:40]))
+        if not defiler_vers(lab, maxi=10):
+            verifier("catégorie %s présente dans la liste" % lab, False); retour(); continue
+        toucher(lab, exact=True, attente=32)
+        ts = textes()
+        ok = any(t.startswith("Actuelle : " + lab) for t in ts)
+        verifier("catégorie %s choisie, %d textes à l'écran" % (lab, len(ts)), ok and len(ts) > 12 and vivant())
+        note("  " + lab + " : " + str(ts[:45]))
+        capture("cat-" + re.sub(r"[^a-z]", "", lab.lower())[:14])
+    j = subprocess.run(["adb", "logcat", "-d", "-v", "time", "-s", "YouPubVulga:I"], capture_output=True, text=True, timeout=60).stdout
+    open(os.path.join(OUT, "chaines-science.txt"), "w").write(j)
+    verifier("l'appli tourne toujours après Science", vivant())
+
+
+def essai_freebox():
+    note("== Freebox ==")
+    sh("am", "force-stop", P); time.sleep(2)
+    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(8)
+    toucher("Rester", exact=True)
+    verifier("tuile Freebox trouvée", bande("Freebox"))
+    toucher("Freebox", attente=8)
+    capture("freebox-a-8s")
+    note("  textes Freebox à 8 s : " + str(textes()[:50]))
+    time.sleep(40)
+    capture("freebox-a-50s")
+    ts = textes()
+    note("  textes Freebox à 50 s : " + str(ts[:60]))
+    verifier("Freebox : des chaînes annoncées « En direct »", sum(1 for t in ts if "En direct ·" in t) >= 2)
+    debordements("Freebox")
+    for k in range(3):
+        glisser(True); capture("freebox-suite-%d" % (k + 1)); note("  suite : " + str(textes()[:60]))
+    tout_en_haut(); time.sleep(3)
+    cible = None
+    w, h = taille()
+    for n in noeuds():
+        t = n.get("text") or ""
+        b = bornes(n)
+        if "En direct ·" in t and b[3] - b[1] > 4 and b[1] > h * 0.3 and b[3] < h * 0.95:
+            cible = b; note("  première chaîne « En direct » visible : " + t); break
+    if not cible:
+        glisser(True)
+        for n in noeuds():
+            t = n.get("text") or ""
+            b = bornes(n)
+            if "En direct ·" in t and b[3] - b[1] > 4 and b[1] > h * 0.15 and b[3] < h * 0.95:
+                cible = b; note("  première chaîne « En direct » visible : " + t); break
+    if cible:
+        sh("input", "tap", str((cible[0] + cible[2]) // 2), str((cible[1] + cible[3]) // 2 - 50)); time.sleep(20)
+        tout_en_haut()
+        capture("freebox-lecture")
+        time.sleep(6); capture("freebox-lecture-2")
+        ok = a("Plein écran")
+        verifier("une chaîne « En direct » se lance dans le cadre, bouton « Plein écran » présent", ok)
+        if ok:
+            toucher("Plein écran", attente=8)
+            verifier("le lecteur plein écran s'ouvre", "LiveActivity" in devant())
+            capture("freebox-plein-ecran")
+            retour(); time.sleep(4)
+    else:
+        verifier("une chaîne « En direct » visible pour la lancer", False)
+    verifier("l'appli tourne toujours après Freebox", vivant())
+
+
+def essai_galerie_neuve():
+    note("== Galerie : nouvelles animations ==")
+    ouvrir("GalerieAnimActivity", 6)
+    capture("galerie")
+    verifier("galerie ouverte", a("Toutes les animations"))
+    toucher("Akatsuki", exact=True, attente=3)
+    for nom in ("Akatsuki, Morty : il se relève", "Akatsuki, Rick : il fonce et freine", "Akatsuki, les deux : ils filent en courant"):
+        vu = defiler_vers(nom, maxi=45)
+        verifier("galerie : « %s » présente" % nom, vu)
+        if vu:
+            capture("galerie-" + re.sub(r"[^a-z]", "", nom.lower())[-14:])
+            toucher(nom, attente=2.5)
+            capture("galerie-fenetre-" + re.sub(r"[^a-z]", "", nom.lower())[-14:])
+            verifier("fenêtre de « %s » : mettre dans une chaîne" % nom, a("Mettre dans une chaîne d'animations"))
+            retour()
+        for _ in range(30):
+            glisser(False)
+    retour()
+    ouvrir("GalerieAnimActivity", 6)
+    vu = defiler_vers("Rick ninja : il devient zombie", maxi=90)
+    verifier("galerie : « Rick ninja : il devient zombie » présente", vu)
+    if vu:
+        capture("galerie-rick-ninja")
+    debordements("galerie")
+    verifier("l'appli tourne toujours après la galerie", vivant())
+
+
 def main():
     note("Appareil : %s, écran %s" % (NOM, taille()))
     sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
     capture("demarrage")
     toucher("Passer", exact=True)
     note("  devant : " + devant())
-    note("  textes : " + str(textes()[:30]))
-    for etape in (essai_plein_ecran,):
+    for etape in (essai_galerie_neuve, essai_freebox, essai_science):
         try:
             etape()
         except Exception as e:
