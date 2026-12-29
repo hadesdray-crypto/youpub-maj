@@ -10,14 +10,6 @@ adb shell settings put system accelerometer_rotation 0
 adb shell settings put secure immersive_mode_confirmations confirmed || true
 if true; then
   adb install -r app.apk
-  # Petit serveur de l'essai (adresse 10.0.2.2 vue du téléphone virtuel) : une vidéo en fichier et la même en direct découpé, en http.
-  sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1 || true
-  mkdir -p srv/v
-  ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 -t 120 -c:v libx264 -pix_fmt yuv420p -g 50 -c:a aac srv/v/film.mp4
-  ffmpeg -loglevel error -i srv/v/film.mp4 -c copy -hls_time 4 -hls_list_size 0 -hls_segment_filename 'srv/v/seg%03d.ts' srv/v/direct.m3u8
-  ls -l srv/v | head -8
-  (cd srv && python3 -m http.server 8000 > ../sortie/serveur.txt 2>&1 &)
-  sleep 2; curl -sI http://127.0.0.1:8000/v/film.mp4 | head -3
 fi
 adb root; sleep 4; adb wait-for-device
 # Version concepteur (comme le code des grands), pour passer l'écran de verrouillage de l'appli.
