@@ -899,6 +899,36 @@ def essai_nouveautes():
     verifier("l'appli tourne toujours", vivant())
 
 
+def essai_bas_telephone():
+    note("== Téléphone : boutons Haut et Catégories visibles, bas de liste à l'écran ==")
+    sh("am", "force-stop", P); time.sleep(2)
+    sh("am", "start", "-n", P + "/.ui.MainActivity", "--es", "youpub_theme", "classique"); time.sleep(12)
+    toucher("Rester", exact=True)
+    w, h = taille()
+    verifier("tuile Science trouvée", bande("Science"))
+    toucher("Science", exact=True, attente=45)
+    capture("t-science")
+    verifier("tuile Catégories visible en haut de la liste", trouver("Catégories", exact=True) is not None)
+    verifier("pas de bouton Haut tant qu'on est en haut", not a("▲"))
+    for i in range(4):
+        sh("input", "swipe", str(w // 2), str(int(h * 0.88)), str(w // 2), str(int(h * 0.62)), "250"); time.sleep(0.7)
+    time.sleep(2); capture("t-descendu")
+    b1 = trouver("▲"); b2 = trouver("▦")
+    note("  boutons : Haut %s, Catégories %s, écran %sx%s" % (b1, b2, w, h))
+    verifier("descendu : bouton « Haut » visible et entièrement dans l'écran", b1 is not None and b1[3] <= h and b1[1] > h * 0.3)
+    verifier("descendu : bouton « Catégories » visible et entièrement dans l'écran", b2 is not None and b2[3] <= h and b2[1] > h * 0.3)
+    toucher("▦", attente=3); capture("t-grille")
+    verifier("grille des catégories ouverte (Tout, Espace, Physique)", a("Tout") and a("Espace") and a("Physique"))
+    sh("input", "keyevent", "4"); time.sleep(1.5)
+    toucher("▲", attente=2); capture("t-revenu-en-haut")
+    verifier("« Haut » : on retrouve la tuile Catégories tout de suite", trouver("Catégories", exact=True) is not None and not a("▲"))
+    for i in range(14):
+        sh("input", "swipe", str(w // 2), str(int(h * 0.88)), str(w // 2), str(int(h * 0.58)), "120"); time.sleep(0.3)
+    time.sleep(2); capture("t-tout-en-bas")
+    note("  tout en bas : " + str(textes()[-12:]))
+    verifier("l'appli tourne toujours", vivant())
+
+
 def essai_remonter():
     note("== Descendre dans une liste puis remonter ==")
     w, h = taille()
@@ -1098,7 +1128,7 @@ def essai_vitesse():
 
 def main():
     note("Appareil : %s, écran %s" % (NOM, taille()))
-    etapes = (essai_nouveautes,) if NOM == "telephone" else (essai_nouveautes, essai_science)
+    etapes = (essai_bas_telephone,) if NOM == "telephone" else (essai_science,)
     if True:
         sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
         capture("demarrage")
