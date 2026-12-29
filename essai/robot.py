@@ -973,6 +973,227 @@ def essai_remonter():
     toucher("Rester", exact=True)
 
 
+def etat_voix():
+    """La phrase d'état des voix naturelles dans le menu du personnage (ou '')."""
+    for t in textes():
+        if any(k in t for k in ("Prêtes, sans internet", "Téléchargement des voix", "Pas encore téléchargées", "Éteintes :", "Coupées toutes seules", "Téléchargement interrompu")):
+            return t
+    return ""
+
+
+def attendre_texte(morceaux, maxi, pas=3.0):
+    """Attend qu'un des morceaux soit à l'écran ; renvoie le texte trouvé ou ''."""
+    t0 = time.time()
+    while time.time() - t0 < maxi:
+        for t in textes():
+            if any(m in t for m in morceaux):
+                return t
+        time.sleep(pas)
+    return ""
+
+
+def essai_voix():
+    """Voix naturelles : téléchargement, réglage (voix, hauteur, vitesse), écoute, réplique d'un moment."""
+    note("== Voix naturelles ==")
+    ouvrir("VoixPersonnageActivity", 5)
+    capture("voix-01-menu")
+    verifier("le menu du personnage s'ouvre", "VoixPersonnage" in devant())
+    verifier("le bloc « Voix naturelles » est dans le menu", defiler_vers("Voix naturelles :"))
+    e = etat_voix(); note("  état au départ : %r" % e)
+    if a("Voix naturelles : non"):
+        note("  (éteintes au départ sur cet appareil : je les allume)")
+        toucher("Voix naturelles : non", attente=3)
+    verifier("l'interrupteur est sur OUI", defiler_vers("Voix naturelles : OUI"))
+    capture("voix-02-allumees")
+    # Téléchargement (139 Mo) : lancé tout seul au démarrage en Wi-Fi, sinon par le bouton.
+    if not a("Régler la voix de Rick"):
+        if a("Télécharger les voix"):
+            toucher("Télécharger les voix", attente=3)
+        t0 = time.time(); vu = ""
+        while time.time() - t0 < 600 and not a("Régler la voix de Rick"):
+            e = etat_voix()
+            if e and e != vu:
+                vu = e; note("  %ds : %s" % (int(time.time() - t0), e))
+            time.sleep(6)
+        note("  téléchargement : %d s" % int(time.time() - t0))
+    capture("voix-03-telechargees")
+    ok = verifier("les voix sont téléchargées : le bouton « Régler la voix de Rick » est là", defiler_vers("Régler la voix de Rick"))
+    verifier("le bouton « Régler la voix de Morty » est là", a("Régler la voix de Morty"))
+    note("  état : %r" % etat_voix())
+    if not ok:
+        return
+    # La fenêtre de réglage de Rick
+    toucher("Régler la voix de Rick", attente=3)
+    capture("voix-04-fenetre-rick")
+    tx = textes()
+    verifier("fenêtre : titre « La voix de Rick »", any("La voix de Rick" in t for t in tx))
+    verifier("fenêtre : les 10 voix", all(any(t == str(n) for t in tx) for n in range(1, 11)))
+    verifier("fenêtre : réglette Hauteur à 92 (réglage d'origine)", any(t == "Hauteur : 92" for t in tx))
+    verifier("fenêtre : réglette Vitesse à 95 (réglage d'origine)", any(t == "Vitesse : 95" for t in tx))
+    verifier("fenêtre : boutons Écouter, Autre phrase, Garder, D'origine, Annuler",
+             all(any(t == k for t in tx) for k in ("Écouter", "Autre phrase", "Garder", "D'origine", "Annuler")))
+    w, h = taille()
+    verifier("fenêtre : rien ne dépasse de l'écran", all(0 <= bornes(n)[0] and bornes(n)[2] <= w for n in noeuds() if (n.get("text") or "")))
+    # Écoute : la voix est fabriquée par le générateur
+    toucher("Écouter", exact=True, attente=1)
+    r = attendre_texte(("fabriquée en", "n'a pas pu", "Le son n'a pas pu"), 420)
+    note("  après « Écouter » : %r" % r)
+    capture("voix-05-ecoute")
+    verifier("le générateur fabrique la voix (message « Voix 10, fabriquée en … »)", "fabriquée en" in r)
+    verifier("l'appli tourne toujours après la fabrication", vivant())
+    if not vivant():
+        return
+    # Autre voix : toucher « 7 »
+    toucher("7", exact=True, attente=1)
+    r = attendre_texte(("Voix 7",), 420)
+    note("  après la voix 7 : %r" % r)
+    verifier("toucher une autre voix la fait entendre tout de suite (voix 7)", "Voix 7" in r)
+    # Réglette de hauteur : glisser vers la droite
+    b = None
+    for n in noeuds():
+        if (n.get("class") or "").endswith("SeekBar"):
+            b = bornes(n); break
+    if b:
+        y = (b[1] + b[3]) // 2
+        sh("input", "swipe", str(b[0] + (b[2] - b[0]) * 32 // 100), str(y), str(b[0] + (b[2] - b[0]) * 70 // 100), str(y), "600")
+        time.sleep(2)
+    hz = [t for t in textes() if t.startswith("Hauteur : ")]
+    note("  réglette après glissement : %r" % hz)
+    verifier("la réglette de hauteur change la valeur affichée", bool(hz) and hz[0] != "Hauteur : 92")
+    r = attendre_texte(("fabriquée en", "Voix 7"), 240)
+    capture("voix-06-reglee")
+    toucher("Garder", exact=True, attente=3)
+    capture("voix-07-gardee")
+    tx = textes()
+    lig = [t for t in tx if t.startswith("Régler la voix de Rick")]
+    note("  bouton après « Garder » : %r" % lig)
+    verifier("le réglage gardé s'affiche dans le menu (voix 7)", bool(lig) and "voix 7" in lig[0])
+    x = lire_prefs()
+    m = re.search(r'name="vn_voix_r" value="(\d+)"', x); mh = re.search(r'name="vn_hauteur_r" value="(\d+)"', x)
+    verifier("le réglage est enregistré (voix 7 dans les réglages de l'appli)", bool(m) and m.group(1) == "7")
+    note("  hauteur enregistrée : %s" % (mh.group(1) if mh else "?"))
+    # Fenêtre de Morty : D'origine puis Annuler
+    if toucher("Régler la voix de Morty", attente=3):
+        tx = textes()
+        verifier("fenêtre de Morty : réglage d'origine voix 5, hauteur 115, vitesse 108",
+                 any(t == "Hauteur : 115" for t in tx) and any(t == "Vitesse : 108" for t in tx))
+        capture("voix-08-fenetre-morty")
+        toucher("Annuler", exact=True, attente=2)
+    # Une réplique d'un moment, dite avec la voix naturelle
+    if defiler_vers("Ce qu'il dit, et le gif de chaque moment"):
+        glisser(True); time.sleep(1)
+        if toucher("Écouter", exact=True, attente=1):
+            t0 = time.time(); dit = False
+            while time.time() - t0 < 300 and not dit:
+                j = journal_appli()
+                dit = "réplique dite" in j
+                if "pas prête à temps" in j and not dit:
+                    note("  (%ds : pas prête à temps, la synthèse l'a dite ; nouvel essai)" % int(time.time() - t0))
+                    time.sleep(25); toucher("Écouter", exact=True, attente=1)
+                time.sleep(4)
+            verifier("une réplique du personnage est dite avec la voix naturelle (journal de l'appli)", dit)
+    capture("voix-09-fin")
+    j = journal_appli()
+    for l in j.splitlines():
+        if "Voix naturelles" in l:
+            note("  journal : " + l.strip()[-170:])
+    verifier("l'appli tourne toujours", vivant())
+    # Les fichiers de voix fabriqués sont rapportés pour être écoutés et mesurés.
+    try:
+        os.makedirs(os.path.join(OUT, "voix"), exist_ok=True)
+        l = sh("ls", "-S", "/data/data/%s/cache/voix_nat/" % P).split()
+        note("  %d fichiers de voix fabriqués dans l'appareil" % len(l))
+        for nom in l[:4]:
+            d = subprocess.run(["adb", "exec-out", "cat", "/data/data/%s/cache/voix_nat/%s" % (P, nom)], capture_output=True, timeout=60).stdout
+            open(os.path.join(OUT, "voix", nom), "wb").write(d[:1500000])
+    except Exception as e:
+        note("  (fichiers de voix non rapportés : %r)" % e)
+
+
+def essai_personnage_parle():
+    """Le personnage arrive à l'accueil et parle : la voix naturelle est dite, l'appli ne plante pas."""
+    note("== Le personnage parle à l'accueil ==")
+    sh("am", "force-stop", P); time.sleep(2)
+    avant = journal_appli().count("réplique dite")
+    sh("am", "start", "-n", P + "/.ui.MainActivity")
+    t0 = time.time(); i = 0
+    while time.time() - t0 < 40:
+        i += 1
+        if i % 3 == 1:
+            capture("accueil-parle-%02d-a-%ds" % (i, int(time.time() - t0)))
+        time.sleep(1.0)
+    apres = journal_appli().count("réplique dite")
+    note("  répliques dites avec la voix naturelle pendant l'arrivée : %d" % (apres - avant))
+    verifier("l'appli tourne toujours après l'arrivée du personnage", vivant())
+
+
+def decrit(txt):
+    """Vrai si un élément de l'écran a exactement cette description (lecteur d'écran)."""
+    return any((n.get("content-desc") or "") == txt for n in noeuds())
+
+
+def essai_filtres():
+    """Recherche : tuile « Filtres », fenêtre date + catégorie, recherche envoyée avec les filtres."""
+    note("== Filtres de la recherche ==")
+    sh("am", "force-stop", P); time.sleep(2)
+    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(14)
+    toucher("Passer", exact=True)
+    b = None
+    for n in noeuds():
+        if (n.get("resource-id") or "").endswith(":id/search"):
+            b = bornes(n); break
+    if not verifier("le champ de recherche est à l'écran", b is not None):
+        capture("filtres-00-pas-de-champ"); return
+    sh("input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(1.5)
+    sh("input", "text", "volcan"); time.sleep(1); sh("input", "keyevent", "KEYCODE_ENTER"); time.sleep(22)
+    capture("filtres-01-recherche")
+    tx = textes()
+    verifier("après une recherche : la tuile « Filtres » est en tête de liste", any(t == "Filtres" for t in tx))
+    lig = [t for t in tx if t.startswith("Date : ")]
+    note("  tuile : %r" % lig)
+    verifier("la tuile dit « Date : toutes · Catégorie : tout »", bool(lig) and "toutes" in lig[0] and "tout" in lig[0].split("Catégorie")[-1])
+    if not toucher("Filtres", exact=True, attente=3):
+        return
+    capture("filtres-02-fenetre")
+    tx = textes()
+    verifier("fenêtre : titre « Filtres de la recherche »", any("Filtres de la recherche" in t for t in tx))
+    verifier("fenêtre : les 5 dates", all(any(k in t for t in tx) for k in ("Toutes les dates", "Depuis hier", "Cette semaine", "Ce mois-ci", "Cette année")))
+    verifier("fenêtre : des catégories (Documentaires, Musique, Films, Tutoriels)", all(any(k in t for t in tx) for k in ("Documentaires", "Musique", "Films", "Tutoriels")))
+    verifier("fenêtre : boutons Chercher, Tout enlever, Annuler", all(any(t.lower() == k for t in tx) for k in ("chercher", "tout enlever", "annuler")))
+    w, h = taille()
+    verifier("fenêtre : rien ne dépasse de l'écran", all(0 <= bornes(n)[0] and bornes(n)[2] <= w for n in noeuds() if (n.get("text") or "")))
+    toucher("Cette semaine", attente=1.5)
+    toucher("Documentaires", attente=1.5)
+    capture("filtres-03-choisis")
+    verifier("la date touchée est marquée choisie", decrit("Cette semaine (choisi)"))
+    verifier("la catégorie touchée est marquée choisie", decrit("Documentaires (choisi)"))
+    verifier("l'ancien choix de date n'est plus marqué", not decrit("Toutes les dates (choisi)"))
+    for k in ("Chercher", "CHERCHER"):
+        if toucher(k, exact=True, attente=20):
+            break
+    capture("filtres-04-appliques")
+    lig = [t for t in textes() if t.startswith("Date : ")]
+    note("  tuile : %r" % lig)
+    verifier("la tuile affiche les filtres choisis (cette semaine, documentaires)", bool(lig) and "cette semaine" in lig[0] and "documentaires" in lig[0])
+    j = journal_appli()
+    l = [x.strip() for x in j.splitlines() if "Recherche filtrée" in x]
+    note("  journal : %r" % (l[-1][-140:] if l else ""))
+    attendu = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 7 * 86400))
+    hier = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 8 * 86400)); demain = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 6 * 86400))
+    verifier("la recherche part avec « volcan » + « documentaire after:%s » (date d'il y a 7 jours)" % attendu,
+             bool(l) and "volcan" in l[-1] and "documentaire after:" in l[-1] and any(d in l[-1] for d in (attendu, hier, demain)))
+    # Tout enlever
+    if toucher("Filtres", exact=True, attente=3):
+        verifier("la fenêtre rouverte montre les choix gardés", decrit("Cette semaine (choisi)") and decrit("Documentaires (choisi)"))
+        for k in ("Tout enlever", "TOUT ENLEVER"):
+            if toucher(k, exact=True, attente=15):
+                break
+        lig = [t for t in textes() if t.startswith("Date : ")]
+        verifier("« Tout enlever » remet la tuile à « toutes »", bool(lig) and "toutes" in lig[0])
+    capture("filtres-05-fin")
+    verifier("l'appli tourne toujours", vivant())
+
+
 def version_installee():
     m = re.search(r"versionName=(\S+)", sh("dumpsys", "package", P))
     return m.group(1) if m else "?"
@@ -1128,7 +1349,7 @@ def essai_vitesse():
 
 def main():
     note("Appareil : %s, écran %s" % (NOM, taille()))
-    etapes = (essai_bas_telephone,) if NOM == "telephone" else (essai_science,)
+    etapes = (essai_voix, essai_personnage_parle, essai_filtres)
     if True:
         sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
         capture("demarrage")
