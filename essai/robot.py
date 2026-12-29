@@ -52,7 +52,8 @@ def capture(nom):
 
 
 def arbre():
-    for _ in range(4):
+    for _ in range(8):
+        sh("rm", "-f", "/sdcard/d.xml")
         sh("uiautomator", "dump", "/sdcard/d.xml", t=40)
         try:
             x = subprocess.run(["adb", "exec-out", "cat", "/sdcard/d.xml"], capture_output=True, timeout=30).stdout
@@ -513,7 +514,8 @@ def bas_bande():
 def essai_freebox():
     note("== Freebox ==")
     sh("am", "force-stop", P); time.sleep(2)
-    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(8)
+    # Style classique : la console animée empêche parfois le robot de lire l'écran.
+    sh("am", "start", "-n", P + "/.ui.MainActivity", "--es", "youpub_theme", "classique"); time.sleep(10)
     toucher("Rester", exact=True)
     verifier("tuile Freebox trouvée", bande("Freebox"))
     toucher("Freebox", exact=True, attente=8)
@@ -558,12 +560,20 @@ def essai_freebox():
         tout_en_haut()
         capture("freebox-lecture")
         time.sleep(6); capture("freebox-lecture-2")
-        ok = a("Plein écran")
+        ok = False
+        for _ in range(5):
+            if a("Plein écran"):
+                ok = True; break
+            time.sleep(3)
         verifier("une chaîne « En direct » se lance dans le cadre, bouton « Plein écran » présent", ok)
         if ok:
             toucher("Plein écran", attente=8)
             verifier("le lecteur plein écran s'ouvre", "LiveActivity" in devant())
             capture("freebox-plein-ecran")
+            time.sleep(12); capture("freebox-plein-ecran-2")
+            j = journal_appli()
+            note("  journal : " + str([l[15:150] for l in j.splitlines()[-6:]]))
+            verifier("plein écran : l'appli tourne et le lecteur est toujours devant après 20 s", vivant() and "LiveActivity" in devant())
             retour(); time.sleep(4)
     else:
         verifier("une chaîne « En direct » visible pour la lancer", False)
