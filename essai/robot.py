@@ -788,6 +788,50 @@ def essai_styles():
     toucher("Rester", exact=True)
 
 
+def essai_remonter():
+    note("== Descendre dans une liste puis remonter ==")
+    w, h = taille()
+    for th in ("classique", "nuages"):
+        sh("am", "force-stop", P)
+        sh("am", "start", "-n", P + "/.ui.MainActivity", "--es", "youpub_theme", th); time.sleep(12)
+        toucher("Rester", exact=True)
+        if not bande("Science"):
+            verifier("remonter (%s) : tuile Science trouvée" % th, False); continue
+        toucher("Science", exact=True, attente=45)
+        capture("remonter-%s-depart" % th)
+        t0 = textes()
+        note("  [%s] départ : %s" % (th, t0[-14:]))
+        j0 = len(journal_appli())
+        for i in range(10):
+            sh("input", "swipe", str(w // 2), str(int(h * 0.80)), str(w // 2), str(int(h * 0.25)), "200"); time.sleep(0.35)
+        capture("remonter-%s-en-bas" % th)
+        time.sleep(3)
+        note("  [%s] en bas : %s" % (th, textes()[-10:]))
+        d = time.time()
+        for i in range(12):
+            sh("input", "swipe", str(w // 2), str(int(h * 0.30)), str(w // 2), str(int(h * 0.85)), "200")
+            if i in (2, 5, 8):
+                capture("remonter-%s-montee-%d" % (th, i))
+            time.sleep(0.25)
+        capture("remonter-%s-en-haut-tout-de-suite" % th)
+        note("  [%s] remontée en %.1f s" % (th, time.time() - d))
+        time.sleep(2)
+        capture("remonter-%s-en-haut-2s" % th)
+        t1 = textes()
+        note("  [%s] en haut : %s" % (th, t1[-14:]))
+        time.sleep(8)
+        capture("remonter-%s-en-haut-10s" % th)
+        t2 = textes()
+        communs = [x for x in t0[-14:] if x in t1]
+        verifier("remonter (%s) : on retrouve en haut ce qu'il y avait au départ (%d textes sur %d)" % (th, len(communs), len(t0[-14:])), len(communs) >= len(t0[-14:]) - 3)
+        verifier("remonter (%s) : la liste ne change plus 8 s après" % th, t1 == t2)
+        note("  [%s] journal pendant l'essai : %s" % (th, journal_appli()[j0:][-1500:]))
+        verifier("remonter (%s) : l'appli tourne toujours" % th, vivant())
+    sh("am", "force-stop", P)
+    sh("am", "start", "-n", P + "/.ui.MainActivity", "--es", "youpub_theme", "classique"); time.sleep(8)
+    toucher("Rester", exact=True)
+
+
 def version_installee():
     m = re.search(r"versionName=(\S+)", sh("dumpsys", "package", P))
     return m.group(1) if m else "?"
@@ -943,7 +987,7 @@ def essai_vitesse():
 
 def main():
     note("Appareil : %s, écran %s" % (NOM, taille()))
-    etapes = (essai_freebox, essai_science)
+    etapes = (essai_remonter,)
     if True:
         sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
         capture("demarrage")
