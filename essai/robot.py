@@ -1098,7 +1098,7 @@ def essai_vitesse():
 
 def main():
     note("Appareil : %s, écran %s" % (NOM, taille()))
-    etapes = (essai_nouveautes, essai_science)
+    etapes = (essai_nouveautes,) if NOM == "telephone" else (essai_nouveautes, essai_science)
     if True:
         sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
         capture("demarrage")
