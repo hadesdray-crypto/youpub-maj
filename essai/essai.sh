@@ -21,7 +21,7 @@ pip install --break-system-packages pillow > /dev/null 2>&1 || pip install pillo
 timeout 3900 python3 essai/robot.py sortie "$NOM" > sortie/robot-sortie.txt 2>&1 || true
 adb logcat -d -v time > sortie/logcat-complet.txt 2>&1 || true
 grep -n "FATAL EXCEPTION" -A 30 sortie/logcat-complet.txt > sortie/plantages.txt 2>/dev/null || true
-grep -i "youpub\|AndroidRuntime" sortie/logcat-complet.txt | tail -n 1500 > sortie/logcat.txt 2>/dev/null || true
+grep -i "youpub\|AndroidRuntime\|sherpa\|onnx\|F/DEBUG\|F/libc" sortie/logcat-complet.txt | tail -n 2500 > sortie/logcat.txt 2>/dev/null || true
 rm -f sortie/logcat-complet.txt
 exit 0
 # Le petit serveur est arrêté, sinon l'étape ne se termine jamais.

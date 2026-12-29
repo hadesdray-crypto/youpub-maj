@@ -973,10 +973,17 @@ def essai_remonter():
     toucher("Rester", exact=True)
 
 
+try:
+    ATTENDU = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "attendu.txt")).read().strip()
+except Exception:
+    ATTENDU = "voix"
+
+
 def etat_voix():
     """La phrase d'état des voix naturelles dans le menu du personnage (ou '')."""
     for t in textes():
-        if any(k in t for k in ("Prêtes, sans internet", "Téléchargement des voix", "Pas encore téléchargées", "Éteintes :", "Coupées toutes seules", "Téléchargement interrompu")):
+        if any(k in t for k in ("Prêtes, sans internet", "Téléchargement des voix", "Pas encore téléchargées", "Éteintes :", "Coupées toutes seules", "Téléchargement interrompu",
+                                "Vérification du générateur", "Téléchargées. Le générateur")):
             return t
     return ""
 
@@ -1007,16 +1014,22 @@ def essai_voix():
     capture("voix-02-allumees")
     # Téléchargement (139 Mo) : lancé tout seul au démarrage en Wi-Fi, sinon par le bouton.
     if not a("Régler la voix de Rick"):
-        if a("Télécharger les voix"):
-            toucher("Télécharger les voix", attente=3)
+        if a("Télécharger les voix ("):
+            toucher("Télécharger les voix (", attente=3)
         t0 = time.time(); vu = ""
-        while time.time() - t0 < 600 and not a("Régler la voix de Rick"):
+        while time.time() - t0 < 420:
             e = etat_voix()
             if e and e != vu:
                 vu = e; note("  %ds : %s" % (int(time.time() - t0), e))
-            time.sleep(6)
-        note("  téléchargement : %d s" % int(time.time() - t0))
+            if a("Régler la voix de Rick") and ("Prêtes" in e or "Téléchargées" in e or "Coupées" in e):
+                break
+            if "Coupées" in e:
+                break
+            time.sleep(4)
+        note("  téléchargement et vérification : %d s" % int(time.time() - t0))
     capture("voix-03-telechargees")
+    if ATTENDU == "protection":
+        return essai_protection()
     ok = verifier("les voix sont téléchargées : le bouton « Régler la voix de Rick » est là", defiler_vers("Régler la voix de Rick"))
     verifier("le bouton « Régler la voix de Morty » est là", a("Régler la voix de Morty"))
     note("  état : %r" % etat_voix())
@@ -1108,6 +1121,44 @@ def essai_voix():
             open(os.path.join(OUT, "voix", nom), "wb").write(d[:1500000])
     except Exception as e:
         note("  (fichiers de voix non rapportés : %r)" % e)
+
+
+def essai_protection():
+    """Appareil où le générateur ne peut pas tourner : l'essai à part rate, l'appli reste debout, les voix se coupent."""
+    note("== Protection : générateur qui ne marche pas sur cet appareil ==")
+    time.sleep(12)
+    verifier("après le 1er essai raté du générateur, l'appli tourne toujours", vivant())
+    j = journal_appli()
+    note("  état : %r" % etat_voix())
+    verifier("le journal note l'essai lancé dans un processus à part", "essai du générateur lancé" in j)
+    verifier("le journal note l'essai raté (1er)", "essai du générateur raté" in j)
+    # Deuxième démarrage : deuxième essai, puis coupure.
+    sh("am", "force-stop", P); time.sleep(2)
+    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(40)
+    verifier("après le 2e démarrage et le 2e essai raté, l'appli tourne toujours", vivant())
+    capture("protection-01-accueil")
+    j = journal_appli()
+    verifier("le journal note « voix naturelles coupées sur cet appareil »", "voix naturelles coupées sur cet appareil" in j)
+    ouvrir("VoixPersonnageActivity", 5)
+    defiler_vers("Voix naturelles :")
+    capture("protection-02-menu")
+    tx = textes()
+    verifier("menu : l'interrupteur est repassé sur « non »", any("Voix naturelles : non" in t for t in tx))
+    verifier("menu : le message dit que le générateur ne fonctionne pas sur cet appareil", any("ne fonctionne pas sur cet appareil" in t for t in tx))
+    # Le personnage parle quand même (voix de synthèse) : l'appli ne plante pas.
+    if defiler_vers("Ce qu'il dit, et le gif de chaque moment"):
+        glisser(True); time.sleep(1)
+        toucher("Écouter", exact=True, attente=6)
+    verifier("après « Écouter » une réplique (voix de synthèse), l'appli tourne toujours", vivant())
+    for l in journal_appli().splitlines():
+        if "Voix naturelles" in l:
+            note("  journal : " + l.strip()[-170:])
+    c = sh("logcat", "-d", "-s", "libc:F")
+    note("  chutes natives notées par le téléphone : %d (attendu : celles du petit processus d'essai, pas de l'appli)" % c.count("Fatal signal"))
+    principal = [l for l in c.splitlines() if "Fatal signal" in l and "voix-essai" not in l]
+    verifier("aucune chute native hors du processus d'essai", not principal)
+    if principal:
+        note("  " + principal[0][-160:])
 
 
 def essai_personnage_parle():
@@ -1349,7 +1400,7 @@ def essai_vitesse():
 
 def main():
     note("Appareil : %s, écran %s" % (NOM, taille()))
-    etapes = (essai_voix, essai_personnage_parle, essai_filtres)
+    etapes = (essai_voix, essai_filtres) if ATTENDU == "protection" else (essai_voix, essai_personnage_parle, essai_filtres)
     if True:
         sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
         capture("demarrage")
