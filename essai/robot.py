@@ -601,18 +601,148 @@ def essai_video():
     verifier("l'appli tourne toujours après la vidéo", vivant())
 
 
+ECRANS = [".ui.MainActivity", ".web.WebActivity", ".web.WebDownloadsActivity", ".ui.ThemeActivity", ".ui.ScienceActivity",
+          ".ui.FilmsActivity", ".ui.SportActivity", ".ui.MusicActivity", ".ui.ChannelsActivity", ".ui.HelpActivity", ".ui.DiagActivity",
+          ".ui.WorldActivity", ".ui.ConsoleCreatorActivity", ".ui.ZoneEditorActivity", ".ui.FootballActivity", ".ui.MultiScreenActivity",
+          ".ui.LiveActivity", ".ui.InviteActivity", ".ui.SimpleActivity", ".ui.VoixPersonnageActivity", ".ui.GalerieAnimActivity",
+          ".ui.ChainesAnimActivity", ".ui.ManetteActivity", ".ui.JeuCombatActivity", ".ui.MajFichierActivity", ".ui.LibraryActivity",
+          ".ui.CarActivity", ".ui.SportSheetActivity", ".ui.ChannelActivity", ".web.WebPlayerActivity", ".ui.VideoActivity", ".ui.LockActivity"]
+INTERDITS = ("quitter", "désinstaller", "supprimer", "effacer", "installer", "mettre à jour", "réinitialiser", "vider", "tout enlever",
+             "fermer l'appli", "partager", "enregistrer l'écran", "envoyer")
+
+
+def fatals():
+    return sh("logcat", "-d", "-s", "AndroidRuntime:E").count("FATAL EXCEPTION")
+
+
+def empreinte():
+    return "|".join("%s@%s" % ((n.get("text") or n.get("content-desc") or "")[:30], n.get("bounds")) for n in noeuds())
+
+
+def cliquables():
+    w, h = taille()
+    res = []
+    for n in noeuds():
+        if n.get("clickable") != "true" or n.get("package") != P:
+            continue
+        b = bornes(n)
+        if b[2] - b[0] < 20 or b[3] - b[1] < 20 or b[1] < 0 or b[3] > h or b[0] < 0 or b[2] > w:
+            continue
+        t = n.get("text") or n.get("content-desc") or ""
+        if not t:
+            for e in n.iter("node"):
+                t = e.get("text") or e.get("content-desc") or ""
+                if t:
+                    break
+        res.append((t[:40], b, (n.get("resource-id") or "").split("/")[-1]))
+    return res
+
+
+def essai_tous_ecrans():
+    note("== Tous les écrans : ouverture, boutons, plantages ==")
+    moitie = 0 if NOM == "telephone" else 1
+    for k, ecran in enumerate(ECRANS):
+        court = ecran.split(".")[-1]
+        avant = fatals()
+        sh("am", "start", "-n", P + "/" + ecran); time.sleep(7)
+        d = devant()
+        ts = textes()
+        capture("ecran-" + court)
+        plante = fatals() > avant or "CrashActivity" in d or not vivant()
+        verifier("%s : s'ouvre sans plantage (%d textes)" % (court, len(ts)), not plante)
+        if plante:
+            note("  devant : " + d); sh("am", "force-stop", P); continue
+        if court not in d:
+            note("  %s : écran refermé ou remplacé tout de suite, devant = %s" % (court, d[-70:]))
+        debordements(court)
+        if k % 2 == moitie and court in d:
+            faits = set()
+            for tour in range(9):
+                cs = [c for c in cliquables() if (c[0], c[2]) not in faits and not any(x in c[0].lower() for x in INTERDITS)]
+                if not cs:
+                    break
+                t, b, ident = cs[0]
+                faits.add((t, ident))
+                e0 = empreinte(); f0 = fatals()
+                sh("input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(2.5)
+                d1 = devant()
+                if fatals() > f0 or "CrashActivity" in d1 or not vivant():
+                    verifier("%s : bouton %r [%s] sans plantage" % (court, t, ident), False)
+                    capture("plantage-" + court)
+                    sh("am", "force-stop", P); sh("am", "start", "-n", P + "/" + ecran); time.sleep(6)
+                    continue
+                effet = "change l'écran"
+                if court not in d1:
+                    effet = "ouvre " + (re.findall(r"\.([A-Za-z]+Activity)", d1) or ["autre chose"])[-1]
+                elif empreinte() == e0:
+                    effet = "AUCUN EFFET VISIBLE"
+                note("  %s : bouton %r [%s] -> %s" % (court, t, ident, effet))
+                if court not in d1 or effet == "change l'écran":
+                    retour()
+                    if court not in devant():
+                        sh("am", "start", "-n", P + "/" + ecran); time.sleep(5)
+        retour(); retour()
+        if not vivant():
+            note("  appli fermée après retour depuis " + court)
+    verifier("aucun plantage sur l'ensemble des écrans", fatals() == 0)
+
+
+def essai_retour_accueil():
+    note("== Flèche retour : jusqu'à l'accueil puis proposition de quitter ==")
+    sh("am", "force-stop", P); sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(10)
+    toucher("Rester", exact=True)
+    retour()
+    ts = textes()
+    capture("retour-accueil")
+    verifier("retour sur l'accueil : l'appli propose de quitter", any("quitter" in t.lower() for t in ts))
+    toucher("Rester", exact=True)
+    verifier("après « Rester », l'appli est toujours là", vivant() and "MainActivity" in devant())
+
+
+def essai_rubriques():
+    note("== Chaque tuile de l'accueil charge quelque chose ==")
+    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(6)
+    toucher("Rester", exact=True)
+    for nom in ("Internet", "En direct", "Sport", "Musique", "Films", "Freebox", "Replay", "Chaînes", "Science", "Podcasts", "Jeux vidéo", "Mode voiture"):
+        sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(3)
+        if not bande(nom):
+            note("  tuile %r introuvable dans la bande" % nom); continue
+        f0 = fatals()
+        toucher(nom, exact=True, attente=22)
+        ts = textes(); d = devant()
+        capture("tuile-" + re.sub(r"[^a-z]", "", nom.lower()))
+        mauvais = [t for t in ts if "Impossible de charger" in t or "Aucun résultat" in t or "Erreur" in t]
+        verifier("tuile %s : s'ouvre, %d textes, sans message d'erreur %s" % (nom, len(ts), mauvais[:2]), fatals() == f0 and vivant() and not mauvais and len(ts) > 8)
+        note("  devant : " + d[-60:] + " ; " + str(ts[:14]))
+        if "MainActivity" not in d:
+            retour()
+            if "MainActivity" not in devant():
+                retour()
+    note("== Recherche ==")
+    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(4)
+    if toucher("Rechercher ou coller", attente=2):
+        sh("input", "text", "astronomie"); time.sleep(1); sh("input", "keyevent", "KEYCODE_ENTER"); time.sleep(25)
+        ts = textes(); capture("recherche")
+        verifier("recherche « astronomie » : des résultats", len(ts) > 14 and not any("Impossible" in t for t in ts))
+        note("  " + str(ts[:30]))
+        retour()
+
+
 def main():
     note("Appareil : %s, écran %s" % (NOM, taille()))
     sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
     capture("demarrage")
     toucher("Passer", exact=True)
     note("  devant : " + devant())
-    for etape in (essai_science, essai_freebox):
+    for etape in (essai_retour_accueil, essai_rubriques, essai_tous_ecrans):
         try:
             etape()
         except Exception as e:
             note("ECHEC %s : erreur du robot %r" % (etape.__name__, e))
             capture("erreur-" + etape.__name__)
+    for f in ("crash.txt", "erreurs.txt", "journal.txt"):
+        d = subprocess.run(["adb", "exec-out", "cat", "/data/data/%s/files/%s" % (P, f)], capture_output=True, timeout=30).stdout
+        open(os.path.join(OUT, "appli-" + f), "wb").write(d[-200000:])
     c = sh("logcat", "-d", "-s", "AndroidRuntime:E")
     verifier("aucun plantage dans le journal du téléphone", "FATAL EXCEPTION" not in c)
     note("FIN")
