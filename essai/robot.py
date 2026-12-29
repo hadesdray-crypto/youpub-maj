@@ -436,18 +436,27 @@ CATS = ["Actualité scientifique", "Espace", "Physique", "Chimie", "Vivant", "An
 
 
 def bande(nom):
-    b = None
-    for t in ("Mode voiture", "Internet", "Sport", "Musique", "Films", "Freebox", "Replay", "Chaînes", "Science", "Jeux vidéo"):
-        b = trouver(t, exact=True)
-        if b:
-            break
+    """Amène la tuile voulue à l'écran en faisant défiler la bande des tuiles dans les deux sens."""
     w, h = taille()
-    y = (b[1] + b[3]) // 2 if b else int(h * 0.3)
-    for _ in range(14):
-        if trouver(nom, exact=True):
-            return True
-        sh("input", "swipe", str(int(w * 0.8)), str(y), str(int(w * 0.3)), str(y), "400"); time.sleep(1)
-    return trouver(nom, exact=True) is not None
+    def ligne():
+        for t in ("Mode voiture", "Internet", "En direct", "Sport", "Musique", "Films", "Freebox", "Replay", "Chaînes", "Science", "Podcasts", "Multi-écran", "Réglages", "Aide"):
+            for n in noeuds():
+                if (n.get("text") or "") == t:
+                    b = bornes(n)
+                    if b[3] - b[1] > 4 and h * 0.25 < b[1] < h * 0.85:
+                        return (b[1] + b[3]) // 2
+        return int(h * 0.5)
+    def visible():
+        b = trouver(nom, exact=True)
+        return b is not None and b[0] >= 0 and b[2] <= w
+    for sens in (1, -1):
+        for _ in range(12):
+            if visible():
+                return True
+            y = ligne()
+            x0, x1 = (int(w * 0.75), int(w * 0.30)) if sens == 1 else (int(w * 0.30), int(w * 0.75))
+            sh("input", "swipe", str(x0), str(y), str(x1), str(y), "400"); time.sleep(1)
+    return visible()
 
 
 def essai_science():
@@ -490,6 +499,17 @@ def essai_science():
     verifier("l'appli tourne toujours après Science", vivant())
 
 
+def bas_bande():
+    """Bas de la bande des tuiles : une chaîne à toucher doit être en dessous."""
+    m = 0
+    for n in noeuds():
+        if (n.get("text") or "") in ("Mode voiture", "Internet", "En direct", "Sport", "Musique", "Films", "Freebox", "Replay", "Chaînes", "Science"):
+            b = bornes(n)
+            if b[3] - b[1] > 4:
+                m = max(m, b[3])
+    return m + 30
+
+
 def essai_freebox():
     note("== Freebox ==")
     sh("am", "force-stop", P); time.sleep(2)
@@ -518,20 +538,23 @@ def essai_freebox():
     tout_en_haut(); time.sleep(3)
     cible = None
     w, h = taille()
+    bb = bas_bande()
     for n in noeuds():
         t = n.get("text") or ""
         b = bornes(n)
-        if "En direct ·" in t and b[3] - b[1] > 4 and b[1] > h * 0.3 and b[3] < h * 0.95:
+        if "En direct ·" in t and b[3] - b[1] > 4 and b[1] > bb and b[3] < h * 0.95:
             cible = b; note("  première chaîne « En direct » visible : " + t); break
     if not cible:
         glisser(True)
+        bb = bas_bande()
         for n in noeuds():
             t = n.get("text") or ""
             b = bornes(n)
-            if "En direct ·" in t and b[3] - b[1] > 4 and b[1] > h * 0.15 and b[3] < h * 0.95:
+            if "En direct ·" in t and b[3] - b[1] > 4 and b[1] > bb and b[3] < h * 0.95:
                 cible = b; note("  première chaîne « En direct » visible : " + t); break
     if cible:
-        sh("input", "tap", str((cible[0] + cible[2]) // 2), str((cible[1] + cible[3]) // 2 - 50)); time.sleep(20)
+        note("  touche la chaîne en %s" % cible)
+        sh("input", "tap", str((cible[0] + cible[2]) // 2), str((cible[1] + cible[3]) // 2)); time.sleep(20)
         tout_en_haut()
         capture("freebox-lecture")
         time.sleep(6); capture("freebox-lecture-2")
