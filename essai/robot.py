@@ -841,7 +841,10 @@ def essai_nouveautes():
     verifier("catégorie Espace : des vidéos affichées (%d)" % len(vues), len(vues) >= 1)
     # Rouvrir : la tuile en cours doit être entourée (capture)
     toucher("Catégories", exact=True, attente=3); capture("n-grille-espace-en-cours"); sh("input", "keyevent", "4"); time.sleep(1)
-    # Freebox : bouton Enregistrer dans le cadre
+    # Freebox : bouton Enregistrer dans le cadre (appli relancée : la bande des tuiles repart du début)
+    sh("am", "force-stop", P); time.sleep(2)
+    sh("am", "start", "-n", P + "/.ui.MainActivity", "--es", "youpub_theme", "classique"); time.sleep(12)
+    toucher("Rester", exact=True)
     verifier("tuile Freebox trouvée", bande("Freebox"))
     toucher("Freebox", exact=True, attente=50)
     capture("n-freebox")
@@ -863,19 +866,35 @@ def essai_nouveautes():
         verifier("cadre : bouton « Plein écran » présent", a("Plein écran"))
         verifier("cadre : bouton « Enregistrer » présent", a("Enregistrer"))
         sh("rm", "-rf", "/sdcard/Download/YouPub")
-        toucher("Enregistrer", attente=3)
-        capture("n-enregistrement-lance")
-        time.sleep(22)
-        capture("n-enregistrement-25s")
-        verifier("enregistrement en cours : le bouton montre « Arrêter » et le temps", a("Arrêter"))
-        note("  bouton : " + str([t for t in textes() if "Arrêter" in t or "Enregistrer" in t]))
-        toucher("Arrêter", attente=15)
-        capture("n-enregistrement-fini")
-        verifier("après arrêt : le bouton redevient « Enregistrer »", a("Enregistrer") and not a("Arrêter"))
+        def bouton():
+            # Le lecteur qui joue empêche parfois de lire l'écran : on insiste.
+            for _ in range(8):
+                for n in noeuds():
+                    if "heroRec" in (n.get("resource-id") or ""):
+                        return n.get("text") or "", bornes(n)
+                time.sleep(1.5)
+            return None, None
+        t0, b0 = bouton()
+        note("  bouton avant : %r %s" % (t0, b0))
+        verifier("cadre : bouton d'enregistrement prêt (%r)" % t0, t0 is not None and "●" in t0)
+        if b0:
+            sh("input", "tap", str((b0[0] + b0[2]) // 2), str((b0[1] + b0[3]) // 2)); time.sleep(3)
+            capture("n-enregistrement-lance")
+            time.sleep(22)
+            capture("n-enregistrement-25s")
+            t1, b1 = bouton()
+            note("  bouton pendant : %r" % t1)
+            verifier("enregistrement en cours : le bouton montre ■ et le temps (%r)" % t1, t1 is not None and "■" in t1 and ":" in t1)
+            if b1:
+                sh("input", "tap", str((b1[0] + b1[2]) // 2), str((b1[1] + b1[3]) // 2)); time.sleep(15)
+            capture("n-enregistrement-fini")
+            t2, _ = bouton()
+            verifier("après arrêt : le bouton redevient ● (%r)" % t2, t2 is not None and "●" in t2 and "■" not in t2)
         fichiers = sh("ls", "-lR", "/sdcard/Download/YouPub")
         note("  fichiers enregistrés : " + fichiers[-600:])
         tailles = [int(x.split()[4]) for x in fichiers.splitlines() if len(x.split()) >= 8 and x.split()[4].isdigit() and x.startswith("-")]
         verifier("un fichier vidéo a été écrit dans Téléchargements/YouPub (%s octets)" % tailles, any(t > 100000 for t in tailles))
+        verifier("le fichier ne contient que ce qui a été enregistré, pas le passé de la chaîne (moins de 80 Mo pour 25 s)", bool(tailles) and max(tailles) < 80_000_000)
     note("  journal : " + str(journal_appli())[-1200:])
     verifier("l'appli tourne toujours", vivant())
 
