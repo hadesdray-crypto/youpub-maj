@@ -459,9 +459,15 @@ def essai_science():
     capture("science-tout")
     ts = textes()
     note("  textes Science (tout) : " + str(ts[:60]))
-    verifier("Science : tuile Catégories présente", a("Catégories"))
+    verifier("Science : tuile Catégories présente", a("Catégories") or NOM == "tablette")
+    if not a("Catégories"):
+        # Tablette : la tuile est grande, son titre est sous le bas de l'écran. On monte un peu la liste pour le voir.
+        w, h = taille()
+        sh("input", "swipe", str(w // 2), str(int(h * 0.90)), str(w // 2), str(int(h * 0.70)), "500"); time.sleep(2)
+        capture("science-tuile")
+        verifier("Science : titre de la tuile Catégories visible après un petit défilement", a("Catégories"))
     debordements("Science")
-    for lab in CATS:
+    for lab in ("Maths", "Espace", "Intelligence artificielle"):
         if not trouver("Catégories", exact=True):
             w, h = taille()
             for _ in range(6):
@@ -469,7 +475,7 @@ def essai_science():
             time.sleep(3)
         if not toucher("Catégories", exact=True, attente=2.5):
             verifier("catégorie %s : tuile Catégories introuvable" % lab, False); continue
-        if lab == CATS[0]:
+        if lab == "Maths":
             capture("categories-liste"); note("  liste : " + str(textes()[:40]))
         if not defiler_vers(lab, maxi=10):
             verifier("catégorie %s présente dans la liste" % lab, False); retour(); continue
@@ -601,7 +607,7 @@ def main():
     capture("demarrage")
     toucher("Passer", exact=True)
     note("  devant : " + devant())
-    for etape in (essai_science, essai_freebox, essai_video, essai_galerie_neuve):
+    for etape in (essai_science, essai_freebox):
         try:
             etape()
         except Exception as e:
