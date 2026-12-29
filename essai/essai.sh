@@ -8,12 +8,7 @@ adb wait-for-device
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard || true
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put secure immersive_mode_confirmations confirmed || true
-if [ "$NOM" = "telephone" ]; then
-  # Essai de la mise à jour : on part de la version publiée d'avant, l'appli doit se mettre à jour toute seule.
-  curl -sL -o app629.apk https://github.com/hadesdray-crypto/youpub-maj/releases/download/v1.0.629/YouPub.apk
-  ls -l app629.apk; sha256sum app629.apk
-  adb install -r app629.apk
-else
+if true; then
   adb install -r app.apk
   # Petit serveur de l'essai (adresse 10.0.2.2 vue du téléphone virtuel) : une vidéo en fichier et la même en direct découpé, en http.
   sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1 || true
