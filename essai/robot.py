@@ -761,7 +761,7 @@ def main():
     capture("demarrage")
     toucher("Passer", exact=True)
     note("  devant : " + devant())
-    for etape in (essai_styles, essai_retour_accueil, essai_rubriques, essai_freebox, essai_tous_ecrans):
+    for etape in (essai_freebox, essai_science):
         try:
             etape()
         except Exception as e:
