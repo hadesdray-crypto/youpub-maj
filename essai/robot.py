@@ -728,13 +728,40 @@ def essai_rubriques():
         retour()
 
 
+def journal_appli():
+    return subprocess.run(["adb", "exec-out", "cat", "/data/data/%s/files/journal.txt" % P], capture_output=True, timeout=30).stdout.decode("utf-8", "replace")
+
+
+def essai_styles():
+    note("== Chaque style (console) s'affiche ==")
+    for th in ("nuages", "labo", "carbone", "jet", "bd", "cosmique", "agence", "station", "cargo", "neon", "steampunk", "cyberpunk"):
+        sh("am", "force-stop", P)
+        n0 = journal_appli().count("Style impossible")
+        f0 = fatals()
+        sh("am", "start", "-n", P + "/.ui.MainActivity", "--es", "youpub_theme", th); time.sleep(12)
+        toucher("Rester", exact=True)
+        capture("style-" + th)
+        prefs = lire_prefs()
+        m = re.search(r'name="theme">(.*?)</string>', prefs)
+        garde = m.group(1) if m else "?"
+        ok = journal_appli().count("Style impossible") == n0 and fatals() == f0 and vivant() and garde == th
+        verifier("style %s : affiché sans erreur (style gardé : %s)" % (th, garde), ok)
+        if th == "nuages":
+            note("  textes : " + str(textes()[:30]))
+            cs = cliquables()
+            note("  %d zones cliquables" % len(cs))
+    sh("am", "force-stop", P)
+    sh("am", "start", "-n", P + "/.ui.MainActivity", "--es", "youpub_theme", "classique"); time.sleep(8)
+    toucher("Rester", exact=True)
+
+
 def main():
     note("Appareil : %s, écran %s" % (NOM, taille()))
     sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
     capture("demarrage")
     toucher("Passer", exact=True)
     note("  devant : " + devant())
-    for etape in (essai_retour_accueil, essai_rubriques, essai_tous_ecrans):
+    for etape in (essai_styles, essai_retour_accueil, essai_rubriques, essai_freebox, essai_tous_ecrans):
         try:
             etape()
         except Exception as e:
