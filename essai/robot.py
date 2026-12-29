@@ -490,7 +490,7 @@ def essai_science():
             capture("categories-liste"); note("  liste : " + str(textes()[:40]))
         if not defiler_vers(lab, maxi=10):
             verifier("catégorie %s présente dans la liste" % lab, False); retour(); continue
-        toucher(lab, exact=True, attente=32)
+        toucher(lab, attente=32)
         ts = textes()
         ok = any(t.startswith("Actuelle : " + lab) for t in ts)
         verifier("catégorie %s choisie, %d textes à l'écran" % (lab, len(ts)), ok and len(ts) > 12 and vivant())
