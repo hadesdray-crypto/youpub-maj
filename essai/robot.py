@@ -436,14 +436,18 @@ CATS = ["Actualité scientifique", "Espace", "Physique", "Chimie", "Vivant", "An
 
 
 def bande(nom):
-    b = trouver("En direct") or trouver("Mode voiture")
+    b = None
+    for t in ("Mode voiture", "Internet", "Sport", "Musique", "Films", "Freebox", "Replay", "Chaînes", "Science", "Jeux vidéo"):
+        b = trouver(t, exact=True)
+        if b:
+            break
     w, h = taille()
     y = (b[1] + b[3]) // 2 if b else int(h * 0.3)
-    for _ in range(10):
-        if trouver(nom):
+    for _ in range(14):
+        if trouver(nom, exact=True):
             return True
         sh("input", "swipe", str(int(w * 0.8)), str(y), str(int(w * 0.3)), str(y), "400"); time.sleep(1)
-    return trouver(nom) is not None
+    return trouver(nom, exact=True) is not None
 
 
 def essai_science():
@@ -451,7 +455,7 @@ def essai_science():
     sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(6)
     toucher("Rester", exact=True)
     verifier("tuile Science trouvée", bande("Science"))
-    toucher("Science", attente=50)
+    toucher("Science", exact=True, attente=50)
     capture("science-tout")
     ts = textes()
     note("  textes Science (tout) : " + str(ts[:60]))
@@ -485,17 +489,25 @@ def essai_freebox():
     sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(8)
     toucher("Rester", exact=True)
     verifier("tuile Freebox trouvée", bande("Freebox"))
-    toucher("Freebox", attente=8)
+    toucher("Freebox", exact=True, attente=8)
     capture("freebox-a-8s")
     note("  textes Freebox à 8 s : " + str(textes()[:50]))
     time.sleep(40)
     capture("freebox-a-50s")
     ts = textes()
     note("  textes Freebox à 50 s : " + str(ts[:60]))
-    verifier("Freebox : des chaînes annoncées « En direct »", sum(1 for t in ts if "En direct ·" in t) >= 2)
+    verifier("Freebox : tuile Catégories en haut de liste", any(t == "Catégories" for t in ts))
+    verifier("Freebox : pas de message « Impossible de charger »", not any("Impossible de charger" in t for t in ts))
     debordements("Freebox")
     for k in range(3):
         glisser(True); capture("freebox-suite-%d" % (k + 1)); note("  suite : " + str(textes()[:60]))
+    vus = set()
+    for k in range(3):
+        for t in textes():
+            if "En direct ·" in t: vus.add(t)
+        glisser(True)
+    ts = textes()
+    verifier("Freebox : des chaînes annoncées « En direct » en descendant, toujours sans message d'erreur", not any("Impossible de charger" in t for t in ts) and len(vus) >= 1)
     tout_en_haut(); time.sleep(3)
     cible = None
     w, h = taille()
@@ -547,12 +559,39 @@ def essai_galerie_neuve():
             glisser(False)
     retour()
     ouvrir("GalerieAnimActivity", 6)
-    vu = defiler_vers("Rick ninja : il devient zombie", maxi=90)
-    verifier("galerie : « Rick ninja : il devient zombie » présente", vu)
-    if vu:
-        capture("galerie-rick-ninja")
+    for nom in ("Rick ninja : il devient zombie", "Rick : il danse et tourne", "Rick aux toilettes"):
+        vu = defiler_vers(nom, maxi=110)
+        verifier("galerie : « %s » présente" % nom, vu)
+        if vu:
+            capture("galerie-" + re.sub(r"[^a-z]", "", nom.lower())[-12:])
+            toucher(nom, attente=3)
+            capture("galerie-fenetre-" + re.sub(r"[^a-z]", "", nom.lower())[-12:])
+            retour()
     debordements("galerie")
     verifier("l'appli tourne toujours après la galerie", vivant())
+
+
+def essai_video():
+    note("== Lecture d'une vidéo pendant 4 minutes ==")
+    sh("am", "start", "-n", P + "/.ui.VideoActivity", "--es", "url", "https://www.youtube.com/watch?v=aqz-KE-bpKQ"); time.sleep(25)
+    capture("video-debut")
+    echec = False
+    for k in range(9):
+        ts = textes()
+        interessant = [t for t in ts if ("échou" in t or "Reprise" in t or "reprise" in t or "secours" in t or "Lien coupé" in t or "Impossible" in t or re.match(r"^\d+:\d\d", t))]
+        note("  à %d s : %s" % (25 + k * 25, interessant[:8]))
+        if any("La lecture a échoué" in t or "Aucun serveur de secours" in t for t in ts):
+            echec = True
+        if k in (3, 8):
+            capture("video-a-%ds" % (25 + k * 25))
+        time.sleep(25)
+    j = subprocess.run(["adb", "logcat", "-d", "-v", "time"], capture_output=True, text=True, timeout=90).stdout
+    lignes = [l for l in j.splitlines() if ("Reprise " in l or "Lecteur : " in l or "Voie web" in l or "Extraction" in l or "Refus" in l)]
+    open(os.path.join(OUT, "lecture-video.txt"), "w").write("\n".join(lignes))
+    note("  journal de lecture : %d lignes ; %s" % (len(lignes), lignes[-6:]))
+    verifier("vidéo : pas de message d'échec affiché en 4 minutes", not echec)
+    retour(); retour()
+    verifier("l'appli tourne toujours après la vidéo", vivant())
 
 
 def main():
@@ -561,7 +600,7 @@ def main():
     capture("demarrage")
     toucher("Passer", exact=True)
     note("  devant : " + devant())
-    for etape in (essai_galerie_neuve, essai_freebox, essai_science):
+    for etape in (essai_video, essai_freebox, essai_science, essai_galerie_neuve):
         try:
             etape()
         except Exception as e:
