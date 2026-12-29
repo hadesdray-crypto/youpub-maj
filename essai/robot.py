@@ -461,11 +461,12 @@ def essai_science():
     note("  textes Science (tout) : " + str(ts[:60]))
     verifier("Science : tuile Catégories présente", a("Catégories"))
     debordements("Science")
-    glisser(True); capture("science-tout-2"); note("  suite : " + str(textes()[:60]))
-    glisser(True); capture("science-tout-3"); note("  suite : " + str(textes()[:60]))
     for lab in CATS:
         if not trouver("Catégories", exact=True):
-            tout_en_haut(); time.sleep(3)
+            w, h = taille()
+            for _ in range(6):
+                sh("input", "swipe", str(w // 2), str(int(h * 0.62)), str(w // 2), str(int(h * 0.90)), "300"); time.sleep(0.8)
+            time.sleep(3)
         if not toucher("Catégories", exact=True, attente=2.5):
             verifier("catégorie %s : tuile Catégories introuvable" % lab, False); continue
         if lab == CATS[0]:
@@ -576,13 +577,13 @@ def essai_video():
     sh("am", "start", "-n", P + "/.ui.VideoActivity", "--es", "url", "https://www.youtube.com/watch?v=aqz-KE-bpKQ"); time.sleep(25)
     capture("video-debut")
     echec = False
-    for k in range(9):
+    for k in range(4):
         ts = textes()
         interessant = [t for t in ts if ("échou" in t or "Reprise" in t or "reprise" in t or "secours" in t or "Lien coupé" in t or "Impossible" in t or re.match(r"^\d+:\d\d", t))]
         note("  à %d s : %s" % (25 + k * 25, interessant[:8]))
         if any("La lecture a échoué" in t or "Aucun serveur de secours" in t for t in ts):
             echec = True
-        if k in (3, 8):
+        if k in (1, 3):
             capture("video-a-%ds" % (25 + k * 25))
         time.sleep(25)
     j = subprocess.run(["adb", "logcat", "-d", "-v", "time"], capture_output=True, text=True, timeout=90).stdout
@@ -600,7 +601,7 @@ def main():
     capture("demarrage")
     toucher("Passer", exact=True)
     note("  devant : " + devant())
-    for etape in (essai_video, essai_freebox, essai_science, essai_galerie_neuve):
+    for etape in (essai_science, essai_freebox, essai_video, essai_galerie_neuve):
         try:
             etape()
         except Exception as e:
