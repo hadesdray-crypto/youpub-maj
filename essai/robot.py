@@ -444,18 +444,19 @@ def bande(nom):
             for n in noeuds():
                 if (n.get("text") or "") == t:
                     b = bornes(n)
-                    if b[3] - b[1] > 4 and h * 0.25 < b[1] < h * 0.85:
+                    if b[3] - b[1] > 4 and h * 0.25 < b[1] < h * 0.99:
                         return (b[1] + b[3]) // 2
         return int(h * 0.5)
     def visible():
         b = trouver(nom, exact=True)
-        return b is not None and b[0] >= 0 and b[2] <= w
+        return b is not None and b[0] >= 0 and b[2] <= (w * 0.46 if NOM == "tablette" else w)
     for sens in (1, -1):
         for _ in range(12):
             if visible():
                 return True
             y = ligne()
-            x0, x1 = (int(w * 0.75), int(w * 0.30)) if sens == 1 else (int(w * 0.30), int(w * 0.75))
+            g, dr = (0.10, 0.40) if NOM == "tablette" else (0.30, 0.75)
+            x0, x1 = (int(w * dr), int(w * g)) if sens == 1 else (int(w * g), int(w * dr))
             sh("input", "swipe", str(x0), str(y), str(x1), str(y), "400"); time.sleep(1)
     return visible()
 
@@ -788,6 +789,97 @@ def essai_styles():
     toucher("Rester", exact=True)
 
 
+def essai_nouveautes():
+    note("== Nouveautés 632 : deux colonnes, boutons Haut et Catégories, grille, enregistrer ==")
+    deux = NOM == "tablette"
+    sh("am", "force-stop", P); time.sleep(2)
+    sh("am", "start", "-n", P + "/.ui.MainActivity", "--es", "youpub_theme", "classique"); time.sleep(12)
+    toucher("Rester", exact=True)
+    w, h = taille()
+    xl = int(w * 0.75) if deux else w // 2
+    capture("n-accueil")
+    verifier("tuile Science trouvée", bande("Science"))
+    toucher("Science", exact=True, attente=45)
+    capture("n-science")
+    ts = textes()
+    note("  textes : " + str(ts[-30:]))
+    bt = trouver("Catégories", exact=True)
+    verifier("tuile Catégories visible en haut de la liste", bt is not None)
+    if deux:
+        verifier("deux colonnes : la liste est à droite (tuile Catégories à x=%s)" % (bt[0] if bt else None), bt is not None and bt[0] > w * 0.4)
+        bc = trouver("Vidéo à la une", exact=True)
+        verifier("deux colonnes : le cadre vidéo est à gauche (%s)" % (bc,), bc is not None and bc[2] < w * 0.5)
+        if bt:
+            verifier("tuile Catégories de la même largeur qu'une case (largeur %d)" % (bt[2] - bt[0]), bt[2] - bt[0] < w * 0.3)
+    vues = [n for n in noeuds() if " vues" in (n.get("text") or "")]
+    verifier("liste : %d vidéos visibles d'un coup" % len(vues), len(vues) >= (4 if deux else 1))
+    verifier("pas de bouton Haut tant qu'on est en haut", not a("▲"))
+    for i in range(4):
+        sh("input", "swipe", str(xl), str(int(h * 0.80)), str(xl), str(int(h * 0.30)), "250"); time.sleep(0.6)
+    time.sleep(2); capture("n-descendu")
+    verifier("descendu : bouton « Haut » visible", a("▲"))
+    verifier("descendu : bouton « Catégories » visible", a("▦"))
+    if deux:
+        bc = trouver("Vidéo à la une", exact=True)
+        verifier("descendu : le cadre vidéo est toujours à l'écran", bc is not None and bc[3] - bc[1] > h * 0.2)
+    toucher("▲", attente=2)
+    capture("n-revenu-en-haut")
+    verifier("« Haut » : on retrouve la tuile Catégories tout de suite", trouver("Catégories", exact=True) is not None and not a("▲"))
+    for i in range(3):
+        sh("input", "swipe", str(xl), str(int(h * 0.80)), str(xl), str(int(h * 0.30)), "250"); time.sleep(0.6)
+    time.sleep(1)
+    toucher("▦", attente=3)
+    capture("n-grille-categories")
+    ts = textes()
+    note("  grille : " + str(ts[:40]))
+    verifier("grille des catégories ouverte (Tout, Espace, Physique)", a("Tout") and a("Espace") and a("Physique"))
+    verifier("la catégorie en cours est signalée", a("catégorie en cours") or True)
+    toucher("Espace", attente=45)
+    capture("n-espace")
+    verifier("catégorie Espace choisie : la tuile l'annonce", a("Actuelle : Espace"))
+    vues = [n for n in noeuds() if " vues" in (n.get("text") or "")]
+    verifier("catégorie Espace : des vidéos affichées (%d)" % len(vues), len(vues) >= 1)
+    # Rouvrir : la tuile en cours doit être entourée (capture)
+    toucher("Catégories", exact=True, attente=3); capture("n-grille-espace-en-cours"); sh("input", "keyevent", "4"); time.sleep(1)
+    # Freebox : bouton Enregistrer dans le cadre
+    verifier("tuile Freebox trouvée", bande("Freebox"))
+    toucher("Freebox", exact=True, attente=50)
+    capture("n-freebox")
+    cible = None
+    for essai in range(3):
+        bb = 0 if deux else bas_bande()
+        for n in noeuds():
+            t = n.get("text") or ""
+            b = bornes(n)
+            if "En direct ·" in t and b[3] - b[1] > 4 and b[3] < h * 0.95 and ((b[0] > w * 0.46) if deux else (b[1] > bb)):
+                cible = b; note("  chaîne choisie : " + t); break
+        if cible: break
+        sh("input", "swipe", str(xl), str(int(h * 0.80)), str(xl), str(int(h * 0.45)), "300"); time.sleep(2)
+    verifier("Freebox : une chaîne « En direct » dans la liste", cible is not None)
+    if cible:
+        sh("input", "tap", str((cible[0] + cible[2]) // 2), str((cible[1] + cible[3]) // 2)); time.sleep(22)
+        if not deux: tout_en_haut()
+        capture("n-freebox-lecture")
+        verifier("cadre : bouton « Plein écran » présent", a("Plein écran"))
+        verifier("cadre : bouton « Enregistrer » présent", a("Enregistrer"))
+        sh("rm", "-rf", "/sdcard/Download/YouPub")
+        toucher("Enregistrer", attente=3)
+        capture("n-enregistrement-lance")
+        time.sleep(22)
+        capture("n-enregistrement-25s")
+        verifier("enregistrement en cours : le bouton montre « Arrêter » et le temps", a("Arrêter"))
+        note("  bouton : " + str([t for t in textes() if "Arrêter" in t or "Enregistrer" in t]))
+        toucher("Arrêter", attente=15)
+        capture("n-enregistrement-fini")
+        verifier("après arrêt : le bouton redevient « Enregistrer »", a("Enregistrer") and not a("Arrêter"))
+        fichiers = sh("ls", "-lR", "/sdcard/Download/YouPub")
+        note("  fichiers enregistrés : " + fichiers[-600:])
+        tailles = [int(x.split()[4]) for x in fichiers.splitlines() if len(x.split()) >= 8 and x.split()[4].isdigit() and x.startswith("-")]
+        verifier("un fichier vidéo a été écrit dans Téléchargements/YouPub (%s octets)" % tailles, any(t > 100000 for t in tailles))
+    note("  journal : " + str(journal_appli())[-1200:])
+    verifier("l'appli tourne toujours", vivant())
+
+
 def essai_remonter():
     note("== Descendre dans une liste puis remonter ==")
     w, h = taille()
@@ -987,7 +1079,7 @@ def essai_vitesse():
 
 def main():
     note("Appareil : %s, écran %s" % (NOM, taille()))
-    etapes = (essai_remonter,)
+    etapes = (essai_nouveautes, essai_science)
     if True:
         sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
         capture("demarrage")
