@@ -788,13 +788,167 @@ def essai_styles():
     toucher("Rester", exact=True)
 
 
+def version_installee():
+    m = re.search(r"versionName=(\S+)", sh("dumpsys", "package", P))
+    return m.group(1) if m else "?"
+
+
+def essai_maj():
+    note("== Mise à jour dans l'appli, depuis la version publiée d'avant ==")
+    v0 = version_installee()
+    verifier("version de départ : " + v0, v0 == "1.0.629")
+    sh("appops", "set", P, "REQUEST_INSTALL_PACKAGES", "allow")
+    sh("am", "force-stop", P)
+    sh("am", "start", "-n", P + "/.ui.MainActivity")
+    vu = False
+    for _ in range(30):
+        time.sleep(4)
+        toucher("Passer", exact=True, attente=1)
+        if a("Nouvelle version disponible"):
+            vu = True; break
+    capture("maj-proposee")
+    ts = textes()
+    note("  fenêtre : " + str(ts[:25]))
+    verifier("l'appli propose toute seule la nouvelle version", vu)
+    verifier("la fenêtre affiche la liste de ce qui change", any("Reprise" in t or "reprise" in t or "•" in t for t in ts))
+    if not vu:
+        return
+    toucher("Mettre à jour", exact=True, attente=4)
+    capture("maj-telechargement")
+    note("  " + str(textes()[:12]))
+    fini = False
+    for k in range(120):
+        time.sleep(5)
+        v = version_installee()
+        if v == "1.0.630":
+            fini = True; break
+        ns = noeuds()
+        for n in ns:
+            t = (n.get("text") or "")
+            pk = n.get("package") or ""
+            if "packageinstaller" in pk and t.lower() in ("update", "install", "mettre à jour", "installer", "continue", "ok"):
+                b = bornes(n)
+                note("  installateur du téléphone : bouton %r" % t)
+                capture("maj-installateur")
+                sh("input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(3)
+                break
+        if k % 12 == 0:
+            note("  attente %d s : %s" % (k * 5, [t for t in textes() if "%" in t or "Mo" in t or "Téléchargement" in t or "Installation" in t or "refus" in t.lower()][:5]))
+    capture("maj-fin")
+    verifier("après la mise à jour, la version installée est 1.0.630 (trouvée : %s)" % version_installee(), fini)
+    time.sleep(8)
+    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(15)
+    toucher("Passer", exact=True)
+    capture("maj-redemarrage")
+    verifier("l'appli mise à jour démarre", vivant() and "MainActivity" in devant())
+    j = journal_appli()
+    note("  journal : " + str([l[15:170] for l in j.splitlines() if "ise à jour" in l or "Démarrage" in l or "refus" in l.lower()][-10:]))
+    verifier("pas de proposition de mise à jour en boucle", not a("Nouvelle version disponible"))
+
+
+def serveur():
+    try:
+        return open(os.path.join(OUT, "serveur.txt")).read()
+    except Exception:
+        return ""
+
+
+def essai_http_secours():
+    note("== Chaîne en http, et chaîne en panne qui bascule sur son adresse de secours ==")
+    sh("am", "force-stop", P)
+    n0 = len(serveur().splitlines())
+    sh("am", "start", "-n", P + "/.ui.LiveActivity", "--es", "name", "Essai", "--esal", "urls",
+       "http://10.0.2.2:8000/v/absente.m3u8,http://10.0.2.2:8000/v/direct.m3u8")
+    time.sleep(30)
+    capture("http-secours")
+    lignes = serveur().splitlines()[n0:]
+    absente = sum(1 for l in lignes if "absente.m3u8" in l)
+    liste = sum(1 for l in lignes if "direct.m3u8" in l and '" 200' in l)
+    morceaux = sum(1 for l in lignes if ".ts" in l and ('" 200' in l or '" 206' in l))
+    note("  serveur : %d demandes ; adresse en panne demandée %d fois ; liste de secours %d fois ; %d morceaux vidéo servis" % (len(lignes), absente, liste, morceaux))
+    note("  textes : " + str(textes()[:12]))
+    verifier("le lecteur a d'abord demandé l'adresse en panne", absente >= 1)
+    verifier("puis il a basculé seul sur l'adresse de secours, en http", liste >= 1)
+    verifier("la vidéo en http est bien lue (morceaux servis : %d)" % morceaux, morceaux >= 4)
+    time.sleep(15)
+    m2 = sum(1 for l in serveur().splitlines()[n0:] if ".ts" in l)
+    verifier("la lecture continue (morceaux : %d puis %d)" % (morceaux, m2), m2 > morceaux and vivant())
+    retour(); retour()
+
+
+def fichiers_telecharges():
+    return sh("sh", "-c", "ls -l /sdcard/Download/YouPub/ 2>/dev/null; ls -lR /sdcard/Download 2>/dev/null | head -40")
+
+
+def essai_internet():
+    note("== Module Internet : téléchargement d'un fichier vidéo puis d'un direct découpé ==")
+    for nom, adresse in (("fichier", "http://10.0.2.2:8000/v/film.mp4"), ("decoupe", "http://10.0.2.2:8000/v/direct.m3u8")):
+        sh("am", "force-stop", P)
+        avant = fichiers_telecharges()
+        sh("am", "start", "-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", adresse, "-n", P + "/.web.WebActivity")
+        ok = False
+        for k in range(30):
+            time.sleep(4)
+            ts = textes()
+            if k in (2, 8):
+                capture("internet-%s-%d" % (nom, k)); note("  à %d s : %s" % (k * 4, ts[:22]))
+            b = trouver("Télécharger", exact=True, dernier=True)
+            if b:
+                capture("internet-%s-choix" % nom); note("  choix : %s" % ts[:25])
+                sh("input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(3)
+                ok = True; break
+        verifier("Internet (%s) : l'appli propose de télécharger l'adresse reçue" % nom, ok)
+        if not ok:
+            continue
+        # D'autres fenêtres de choix peuvent suivre (qualité, format) : on valide le choix proposé.
+        for _ in range(4):
+            time.sleep(3)
+            ts = textes()
+            note("  après : %s" % ts[:20])
+            b = trouver("Télécharger", exact=True, dernier=True) or trouver("OK", exact=True)
+            if not b:
+                break
+            sh("input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+        fait = False
+        for _ in range(30):
+            time.sleep(4)
+            apres = fichiers_telecharges()
+            if apres != avant and re.search(r"\s(\d{6,})\s.*\.(mp4|mkv|ts|m4a|webm)", apres):
+                fait = True; break
+        capture("internet-%s-fin" % nom)
+        note("  dossier : " + fichiers_telecharges()[:700])
+        verifier("Internet (%s) : un fichier vidéo est arrivé dans Téléchargements" % nom, fait)
+    sh("am", "start", "-n", P + "/.web.WebDownloadsActivity"); time.sleep(5)
+    capture("internet-telechargements")
+    note("  écran des téléchargements : " + str(textes()[:30]))
+    retour(); retour()
+
+
+def essai_vitesse():
+    note("== Vitesse de démarrage et mémoire (téléphone virtuel, processeur traduit : chiffres indicatifs) ==")
+    temps = []
+    for _ in range(3):
+        sh("am", "force-stop", P); time.sleep(3)
+        r = sh("am", "start", "-W", "-n", P + "/.ui.MainActivity", t=120)
+        m = re.search(r"TotalTime: (\d+)", r)
+        if m:
+            temps.append(int(m.group(1)))
+        time.sleep(12)
+        toucher("Rester", exact=True, attente=1)
+    mem = sh("dumpsys", "meminfo", P)
+    m = re.search(r"TOTAL PSS:\s+(\d+)", mem) or re.search(r"TOTAL\s+(\d+)", mem)
+    note("  démarrages à froid (millisecondes) : %s ; mémoire : %s Mo" % (temps, (int(m.group(1)) // 1024) if m else "?"))
+    verifier("démarrage mesuré 3 fois", len(temps) == 3)
+
+
 def main():
     note("Appareil : %s, écran %s" % (NOM, taille()))
-    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
-    capture("demarrage")
-    toucher("Passer", exact=True)
-    note("  devant : " + devant())
-    for etape in (essai_freebox, essai_science):
+    etapes = (essai_maj,) if NOM == "telephone" else (essai_http_secours, essai_internet, essai_vitesse)
+    if NOM != "telephone":
+        sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(30)
+        capture("demarrage")
+        toucher("Passer", exact=True)
+    for etape in etapes:
         try:
             etape()
         except Exception as e:
