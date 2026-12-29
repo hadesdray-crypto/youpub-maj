@@ -32,3 +32,5 @@ grep -n "FATAL EXCEPTION" -A 30 sortie/logcat-complet.txt > sortie/plantages.txt
 grep -i "youpub\|AndroidRuntime" sortie/logcat-complet.txt | tail -n 1500 > sortie/logcat.txt 2>/dev/null || true
 rm -f sortie/logcat-complet.txt
 exit 0
+# Le petit serveur est arrêté, sinon l'étape ne se termine jamais.
+pkill -f "http.server 8000" || true
