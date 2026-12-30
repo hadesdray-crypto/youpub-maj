@@ -65,7 +65,18 @@ def arbre():
 
 def noeuds():
     r = arbre()
-    return [] if r is None else list(r.iter("node"))
+    l = [] if r is None else list(r.iter("node"))
+    # Fenêtre du téléphone virtuel « … isn't responding » (son écran d'accueil qui rame) : elle cache tout ; on touche « Wait ».
+    if any("isn't responding" in (n.get("text") or "") for n in l):
+        for n in l:
+            if (n.get("text") or "") == "Wait":
+                b = bornes(n)
+                sh("input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(2)
+                note("  (fenêtre « isn't responding » du téléphone virtuel fermée)")
+                break
+        r = arbre()
+        l = [] if r is None else list(r.iter("node"))
+    return l
 
 
 def bornes(n):
