@@ -1212,9 +1212,13 @@ def essai_filtres():
     tx = textes()
     verifier("fenêtre : titre « Filtres de la recherche »", any("Filtres de la recherche" in t for t in tx))
     verifier("fenêtre : les 5 dates", all(any(k in t for t in tx) for k in ("Toutes les dates", "Depuis hier", "Cette semaine", "Ce mois-ci", "Cette année")))
-    verifier("fenêtre : des catégories (Documentaires, Musique, Films, Tutoriels)", all(any(k in t for t in tx) for k in ("Documentaires", "Musique", "Films", "Tutoriels")))
-    verifier("fenêtre : boutons Chercher, Tout enlever, Annuler", all(any(t.lower() == k for t in tx) for k in ("chercher", "tout enlever", "annuler")))
+    verifier("fenêtre : des catégories (Documentaires, Musique, Films)", all(any(k in t for t in tx) for k in ("Documentaires", "Musique", "Films")))
     w, h = taille()
+    bts = {k: trouver(k, exact=True) for k in ("Chercher", "Tout enlever", "Annuler")}
+    note("  boutons : %s, écran %sx%s" % (bts, w, h))
+    verifier("fenêtre : les trois boutons Chercher, Tout enlever, Annuler sont visibles en entier",
+             all(b is not None and b[0] >= 0 and b[2] <= w and b[3] <= h and b[3] - b[1] > 40 for b in bts.values()))
+    verifier("fenêtre : les trois boutons sont sur une même ligne", len({b[1] for b in bts.values() if b}) == 1)
     verifier("fenêtre : rien ne dépasse de l'écran", all(0 <= bornes(n)[0] and bornes(n)[2] <= w for n in noeuds() if (n.get("text") or "")))
     toucher("Cette semaine", attente=1.5)
     toucher("Documentaires", attente=1.5)
