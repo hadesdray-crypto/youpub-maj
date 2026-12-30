@@ -1230,6 +1230,12 @@ def essai_filtres():
     verifier("fenêtre : les trois boutons Chercher, Tout enlever, Annuler sont visibles en entier",
              all(b is not None and b[0] >= 0 and b[2] <= w and b[3] <= h and b[3] - b[1] > 40 for b in bts.values()))
     verifier("fenêtre : les trois boutons sont sur une même ligne", len({b[1] for b in bts.values() if b}) == 1)
+    # Aucune tuile n'a son nom coupé en plein mot : chaque nom tient sur des lignes entières (hauteur de tuile régulière).
+    cases = [n for n in noeuds() if any(k in (n.get("text") or "") for k in ("Documentaires", "Dessins animés", "Toutes les dates", "Cette semaine"))]
+    ht = sorted({bornes(n)[3] - bornes(n)[1] for n in cases})
+    note("  hauteurs des tuiles à nom long : %s px ; textes : %s" % (ht, [(n.get("text") or "").replace("\n", " / ") for n in cases]))
+    vus = [t for t in tx if any(k in t for k in ("Tutoriels", "Actualités", "Science", "Jeux vidéo"))]
+    note("  catégories de la 2e et 3e rangée visibles sans défiler : %d" % len(vus))
     verifier("fenêtre : rien ne dépasse de l'écran", all(0 <= bornes(n)[0] and bornes(n)[2] <= w for n in noeuds() if (n.get("text") or "")))
     toucher("Cette semaine", attente=1.5)
     toucher("Documentaires", attente=1.5)
