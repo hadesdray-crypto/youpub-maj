@@ -1092,14 +1092,20 @@ def essai_voix():
                  any(t == "Hauteur : 115" for t in tx) and any(t == "Vitesse : 108" for t in tx))
         capture("voix-08-fenetre-morty")
         toucher("Annuler", exact=True, attente=2)
-    # Une réplique d'un moment, dite avec la voix naturelle
-    if defiler_vers("Ce qu'il dit, et le gif de chaque moment"):
+    # Une réplique d'un moment, dite avec la voix naturelle (la liste des moments n'est là qu'en « Je choisis tout »)
+    if defiler_vers("Je choisis tout"):
+        toucher("Je choisis tout", exact=True, attente=3)
+    if not verifier("la liste « Ce qu'il dit, et le gif de chaque moment » est dans le menu", defiler_vers("Ce qu'il dit, et le gif de chaque moment", maxi=60)):
+        capture("voix-08b-pas-de-moments")
+    else:
         glisser(True); time.sleep(1)
+        avant = journal_appli().count("réplique dite")
+        capture("voix-08c-moments")
         if toucher("Écouter", exact=True, attente=1):
             t0 = time.time(); dit = False
             while time.time() - t0 < 300 and not dit:
                 j = journal_appli()
-                dit = "réplique dite" in j
+                dit = j.count("réplique dite") > avant
                 if "pas prête à temps" in j and not dit:
                     note("  (%ds : pas prête à temps, la synthèse l'a dite ; nouvel essai)" % int(time.time() - t0))
                     time.sleep(25); toucher("Écouter", exact=True, attente=1)
@@ -1146,9 +1152,11 @@ def essai_protection():
     verifier("menu : l'interrupteur est repassé sur « non »", any("Voix naturelles : non" in t for t in tx))
     verifier("menu : le message dit que le générateur ne fonctionne pas sur cet appareil", any("ne fonctionne pas sur cet appareil" in t for t in tx))
     # Le personnage parle quand même (voix de synthèse) : l'appli ne plante pas.
-    if defiler_vers("Ce qu'il dit, et le gif de chaque moment"):
+    if defiler_vers("Je choisis tout"):
+        toucher("Je choisis tout", exact=True, attente=3)
+    if defiler_vers("Ce qu'il dit, et le gif de chaque moment", maxi=60):
         glisser(True); time.sleep(1)
-        toucher("Écouter", exact=True, attente=6)
+        verifier("le bouton « Écouter » d'une réplique est là", toucher("Écouter", exact=True, attente=6))
     verifier("après « Écouter » une réplique (voix de synthèse), l'appli tourne toujours", vivant())
     for l in journal_appli().splitlines():
         if "Voix naturelles" in l:
@@ -1187,15 +1195,10 @@ def essai_filtres():
     """Recherche : tuile « Filtres », fenêtre date + catégorie, recherche envoyée avec les filtres."""
     note("== Filtres de la recherche ==")
     sh("am", "force-stop", P); time.sleep(2)
-    sh("am", "start", "-n", P + "/.ui.MainActivity"); time.sleep(14)
-    toucher("Passer", exact=True)
-    b = None
-    for n in noeuds():
-        if (n.get("resource-id") or "").endswith(":id/search"):
-            b = bornes(n); break
-    if not verifier("le champ de recherche est à l'écran", b is not None):
+    sh("am", "start", "-n", P + "/.ui.MainActivity", "--es", "youpub_theme", "classique"); time.sleep(14)
+    toucher("Passer", exact=True); toucher("Rester", exact=True)
+    if not verifier("le champ de recherche est à l'écran", toucher("Rechercher ou coller", attente=1.5)):
         capture("filtres-00-pas-de-champ"); return
-    sh("input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(1.5)
     sh("input", "text", "volcan"); time.sleep(1); sh("input", "keyevent", "KEYCODE_ENTER"); time.sleep(22)
     capture("filtres-01-recherche")
     tx = textes()
